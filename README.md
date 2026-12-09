@@ -32,6 +32,12 @@ The application allows you to automate repetitive actions using customizable int
 
 ---
 
+## ⚠️ Antivirus warning
+
+Some antivirus products may display a possible-threat warning because the application controls the keyboard and mouse, is packaged with PyInstaller, and is not digitally signed. Antivirus software may treat these characteristics as suspicious during automated analysis. To stay safe, download the installer only from the project's [official GitHub repository](https://github.com/lim0n4ikz/Lim0n4ikzGamesClicker).
+
+---
+
 ## 🖥️ Screenshot
 
 <p align="center">
@@ -317,18 +323,6 @@ Install the dependencies using:
 ```cmd
 pip install PySide6 pynput pyinstaller
 ```
-
-## Telegram Release Post
-
-Run this from the project folder. In the window, select a version, optionally edit the text, and click **Copy finished post** or use `Ctrl+Shift+C`:
-
-```cmd
-python generate_telegram_post.py
-```
-
-For command-line mode, specify a version directly, for example `python generate_telegram_post.py --version 2.1`; the post is copied to the clipboard. Use `--no-clipboard` to print the text in the terminal. Every release in `versions.json` has `telegram_post.features` and `telegram_post.fixes` categories; when adding a release, assign all `changes.ru` entries to them.
-
-In the generator window, select **"GitHub release information"** to prepare the title, tag, and a Markdown-formatted changelog in Russian and English. Copy individual sections with their own buttons or copy the entire text. To print it in the command line, run `python generate_telegram_post.py --github-release-info --no-clipboard`; add `--version` to select a specific release.
 
 ---
 
