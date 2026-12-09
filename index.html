@@ -215,7 +215,7 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         }
 
-        .meta span {
+        .meta > span {
             display: flex;
             align-items: center;
             gap: 6px;
@@ -523,6 +523,14 @@
             display: block;
         }
 
+        .meta .lang-ru, .meta .lang-en {
+            display: none;
+        }
+
+        .meta .lang-ru.active, .meta .lang-en.active {
+            display: inline;
+        }
+
         .fade-in {
             opacity: 0;
             animation: fadeUp 0.5s ease forwards;
@@ -650,7 +658,7 @@
         <span>🖥️ Windows 7 / 8 / 10 / 11</span>
         <span>⚡ <span class="lang-ru active">6 режимов</span><span class="lang-en">6 modes</span></span>
         <span>⌨️ Keyboard + Mouse</span>
-        <span>🏷️ <span class="lang-ru active">Версия 2.18.10</span><span class="lang-en">Version 2.18.10</span></span>
+        <span>🏷️ <span class="lang-ru active">Версия <span class="app-version">—</span></span><span class="lang-en">Version <span class="app-version">—</span></span></span>
     </div>
 
     <aside class="warning fade-in delay-4" aria-label="Usage notice">
@@ -894,6 +902,26 @@
 ">Скопировано!</div>
 
 <script>
+    async function loadAppVersion() {
+        try {
+            const response = await fetch('./versions.json', { cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error('Version manifest could not be loaded');
+            }
+
+            const manifest = await response.json();
+            if (typeof manifest.latest_version !== 'string') {
+                throw new Error('Version manifest has no latest_version');
+            }
+
+            document.querySelectorAll('.app-version').forEach(element => {
+                element.textContent = manifest.latest_version;
+            });
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
     function setLanguage(lang) {
         document.documentElement.lang = lang;
 
@@ -928,6 +956,7 @@
     }
 
     setLanguage('ru');
+    loadAppVersion();
 </script>
 </body>
 </html>

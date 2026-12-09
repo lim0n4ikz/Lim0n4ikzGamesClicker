@@ -328,6 +328,8 @@ python generate_telegram_post.py
 
 For command-line mode, specify a version directly, for example `python generate_telegram_post.py --version 2.1`; the post is copied to the clipboard. Use `--no-clipboard` to print the text in the terminal. Every release in `versions.json` has `telegram_post.features` and `telegram_post.fixes` categories; when adding a release, assign all `changes.ru` entries to them.
 
+In the generator window, select **"GitHub release information"** to prepare the title, tag, and a Markdown-formatted changelog in Russian and English. Copy individual sections with their own buttons or copy the entire text. To print it in the command line, run `python generate_telegram_post.py --github-release-info --no-clipboard`; add `--version` to select a specific release.
+
 ---
 
 ## 🔨 Build Methods

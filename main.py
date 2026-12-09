@@ -16,7 +16,10 @@ from collections import deque
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
-from PySide6.QtCore import Qt, QEvent, QTimer, QThread, Signal, Slot, QLocale, QUrl, QObject, QPoint
+from PySide6.QtCore import (
+    Qt, QEvent, QTimer, QThread, Signal, Slot, QLocale, QUrl, QObject, QPoint,
+    QStandardPaths,
+)
 from PySide6.QtGui import (
     QFont, QAction, QCursor, QIcon, QDoubleValidator, QIntValidator,
     QDesktopServices, QColor, QPalette,
@@ -489,7 +492,7 @@ if sys.platform == "win32":
 # ============================================================
 
 APP_NAME = "Lim0n4ikzGames Clicker"
-APP_VERSION = "2.18.10"
+APP_VERSION = "2.18.12"
 BUG_REPORT_URL = "https://forms.gle/MZvS2rtF4Sae8eAV6"
 PROFILE_FILE_FORMAT = "lim0n4ikz-clicker-profiles"
 MAX_PROFILE_FILE_SIZE = 5 * 1024 * 1024
@@ -5531,10 +5534,16 @@ class MainWindow(QMainWindow):
         self._export_profiles(selected_profiles, filename)
 
     def _export_profiles(self, profiles, filename):
+        downloads_dir = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.DownloadLocation
+        )
+        if not downloads_dir:
+            downloads_dir = str(Path.home() / "Downloads")
+        default_path = str(Path(downloads_dir) / filename)
         file_path, _ = QFileDialog.getSaveFileName(
             self,
             self.tr('profiles_export'),
-            filename,
+            default_path,
             self.tr('profiles_file_filter'),
         )
         if not file_path:
@@ -6015,10 +6024,15 @@ class MainWindow(QMainWindow):
         )
 
     def import_profiles(self):
+        downloads_dir = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.DownloadLocation
+        )
+        if not downloads_dir:
+            downloads_dir = str(Path.home() / "Downloads")
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             self.tr('profiles_import'),
-            "",
+            downloads_dir,
             self.tr('profiles_file_filter'),
         )
         if not file_path:

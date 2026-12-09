@@ -7,6 +7,9 @@ from pathlib import Path
 
 
 APPLICATION_URL = "https://lim0n4ikz.github.io/Lim0n4ikzGamesClicker/"
+APP_NAME = "Lim0n4ikzGames Clicker"
+RELEASE_TAG_PREFIX = "clicker-v"
+INSTALLER_FILENAME = "Lim0n4ikzGamesClickerSetup.exe"
 
 
 def choose_version(manifest):
@@ -118,12 +121,80 @@ def build_post(manifest, requested_version=None):
     return "\n".join(lines)
 
 
+def build_github_release_sections(manifest, version):
+    releases = manifest.get("releases") if isinstance(manifest, dict) else None
+    if not isinstance(releases, list):
+        raise ValueError("versions.json must contain releases")
+
+    release = next(
+        (
+            item
+            for item in releases
+            if isinstance(item, dict) and item.get("version") == version
+        ),
+        None,
+    )
+    if release is None:
+        raise ValueError(f"Release {version} was not found")
+
+    changes = release.get("changes")
+    if not isinstance(changes, dict):
+        raise ValueError(f"Release {version} has invalid changes")
+    russian_changes = changes.get("ru")
+    english_changes = changes.get("en")
+    if not all(
+        isinstance(items, list)
+        and all(isinstance(item, str) and item.strip() for item in items)
+        for items in (russian_changes, english_changes)
+    ):
+        raise ValueError(
+            f"Release {version} needs Russian and English changes"
+        )
+
+    description_lines = [
+        "## 🇷🇺 Что нового",
+        "",
+        *(f"- {change}" for change in russian_changes),
+        "",
+        "## 🇬🇧 What's new",
+        "",
+        *(f"- {change}" for change in english_changes),
+    ]
+    return {
+        "title": f"{APP_NAME} v{version}",
+        "tag": f"{RELEASE_TAG_PREFIX}{version}",
+        "description": "\n".join(description_lines),
+        "filename": INSTALLER_FILENAME,
+    }
+
+
+def build_github_release_info(manifest, version):
+    return format_github_release_info(
+        build_github_release_sections(manifest, version)
+    )
+
+
+def format_github_release_info(sections):
+    lines = [
+        f"Название релиза: {sections['title']}",
+        f"Тег: {sections['tag']}",
+        "",
+        "Описание релиза:",
+        "",
+        sections["description"],
+        "",
+        f"Файл для загрузки: {sections['filename']}",
+    ]
+    return "\n".join(lines)
+
+
 def launch_gui(manifest, initial_version=None):
     from PySide6.QtGui import QKeySequence, QShortcut
     from PySide6.QtWidgets import (
         QApplication,
         QComboBox,
         QFrame,
+        QGridLayout,
         QHBoxLayout,
         QLabel,
         QMainWindow,
@@ -217,6 +288,16 @@ def launch_gui(manifest, initial_version=None):
             background: #35433d;
             color: #87948b;
         }
+        QPushButton#sectionCopyButton {
+            background: #263545;
+            color: #e8edf5;
+            border: 1px solid #344255;
+            border-radius: 8px;
+            padding: 9px 12px;
+        }
+        QPushButton#sectionCopyButton:hover {
+            background: #34485e;
+        }
         QLabel#status {
             color: #72dfa0;
             font-weight: 600;
@@ -266,6 +347,11 @@ def launch_gui(manifest, initial_version=None):
     version_picker.setCurrentText(selected_version)
     version_picker.setMinimumHeight(42)
     version_layout.addWidget(version_picker)
+    format_picker = QComboBox()
+    format_picker.addItem("Пост для Telegram", "telegram")
+    format_picker.addItem("Информация для GitHub-релиза", "github")
+    format_picker.setMinimumHeight(42)
+    version_layout.addWidget(format_picker)
     layout.addWidget(version_card)
 
     preview_card = QFrame()
@@ -288,40 +374,115 @@ def launch_gui(manifest, initial_version=None):
     preview_layout.addWidget(post_preview, 1)
     layout.addWidget(preview_card, 1)
 
+    section_copy_card = QFrame()
+    section_copy_card.setObjectName("card")
+    section_copy_layout = QVBoxLayout(section_copy_card)
+    section_copy_layout.setContentsMargins(18, 12, 18, 12)
+    section_copy_layout.setSpacing(8)
+    section_copy_label = QLabel("КОПИРОВАТЬ ОТДЕЛЬНЫЙ РАЗДЕЛ")
+    section_copy_label.setObjectName("eyebrow")
+    section_copy_layout.addWidget(section_copy_label)
+    section_copy_grid = QGridLayout()
+    section_copy_grid.setSpacing(8)
+    section_copy_layout.addLayout(section_copy_grid)
+    section_copy_buttons = {}
+    section_labels = {
+        "title": "Заголовок",
+        "tag": "Тег",
+        "description": "Описание",
+        "filename": "Файл",
+    }
+    for index, (section, label) in enumerate(section_labels.items()):
+        button = QPushButton(f"📋  Копировать: {label}")
+        button.setObjectName("sectionCopyButton")
+        button.setToolTip(f"Скопировать только раздел «{label}»")
+        button.setEnabled(False)
+        section_copy_buttons[section] = button
+        section_copy_grid.addWidget(button, index // 2, index % 2)
+    layout.addWidget(section_copy_card)
+
     footer = QHBoxLayout()
     status_label = QLabel()
     status_label.setObjectName("status")
     footer.addWidget(status_label, 1)
-    copy_button = QPushButton("📋  Копировать готовый пост")
+    copy_button = QPushButton("📋  Копировать готовый текст")
     copy_button.setObjectName("copyButton")
     footer.addWidget(copy_button)
     layout.addLayout(footer)
 
+    github_sections = {}
+
     def update_preview(version):
         try:
-            post_preview.setPlainText(build_post(manifest, version))
+            is_github_format = format_picker.currentData() == "github"
+            if is_github_format:
+                github_sections.clear()
+                github_sections.update(
+                    build_github_release_sections(manifest, version)
+                )
+                post = format_github_release_info(github_sections)
+            else:
+                github_sections.clear()
+                post = build_post(manifest, version)
+            post_preview.setPlainText(post)
             copy_button.setEnabled(True)
             counter_label.setText(
                 f"{len(post_preview.toPlainText())} символов"
             )
             latest_badge.setVisible(version == latest_version)
+            copy_button.setText(
+                "📋  Копировать весь текст"
+                if is_github_format
+                else "📋  Копировать готовый пост"
+            )
+            section_copy_card.setVisible(is_github_format)
+            for section, button in section_copy_buttons.items():
+                button.setEnabled(
+                    is_github_format and section in github_sections
+                )
             status_label.setText("Можно скопировать или отредактировать текст.")
         except ValueError as error:
             post_preview.clear()
+            github_sections.clear()
             counter_label.clear()
             copy_button.setEnabled(False)
+            section_copy_card.setVisible(False)
+            for button in section_copy_buttons.values():
+                button.setEnabled(False)
             status_label.clear()
             QMessageBox.critical(window, "Не удалось создать пост", str(error))
 
-    def copy_post():
+    def copy_text(text, success_message):
         try:
-            application.clipboard().setText(post_preview.toPlainText())
-            status_label.setText("✓  Готовый пост скопирован в буфер обмена.")
+            application.clipboard().setText(text)
+            status_label.setText(f"✓  {success_message}")
         except RuntimeError as error:
             QMessageBox.critical(window, "Не удалось скопировать текст", str(error))
 
+    def copy_post():
+        success_message = (
+            "Весь текст скопирован в буфер обмена."
+            if format_picker.currentData() == "github"
+            else "Готовый пост скопирован в буфер обмена."
+        )
+        copy_text(post_preview.toPlainText(), success_message)
+
+    def copy_github_section(section):
+        label = section_labels[section]
+        copy_text(
+            github_sections[section],
+            f"Раздел «{label}» скопирован в буфер обмена.",
+        )
+
     version_picker.currentTextChanged.connect(update_preview)
+    format_picker.currentIndexChanged.connect(
+        lambda _index: update_preview(version_picker.currentText())
+    )
     copy_button.clicked.connect(copy_post)
+    for section, button in section_copy_buttons.items():
+        button.clicked.connect(
+            lambda _checked=False, section=section: copy_github_section(section)
+        )
     copy_shortcut = QShortcut(QKeySequence("Ctrl+Shift+C"), window)
     copy_shortcut.activated.connect(copy_post)
     update_preview(selected_version)
@@ -344,6 +505,11 @@ def main():
         help="Generate this release's post in command-line mode.",
     )
     parser.add_argument(
+        "--github-release-info",
+        action="store_true",
+        help="Generate GitHub release information instead of a Telegram post.",
+    )
+    parser.add_argument(
         "--gui",
         action="store_true",
         help="Open the post generator window.",
@@ -354,13 +520,26 @@ def main():
     try:
         with manifest_path.open(encoding="utf-8") as manifest_file:
             manifest = json.load(manifest_file)
-        if args.gui or (args.version is None and not args.no_clipboard):
+        if args.gui or (
+            args.version is None
+            and not args.no_clipboard
+            and not args.github_release_info
+        ):
             return launch_gui(manifest, args.version)
 
         version = args.version
-        if version is None:
-            version = choose_version(manifest)
-        post = build_post(manifest, version)
+        if args.github_release_info:
+            if version is None:
+                version = (
+                    manifest.get("latest_version")
+                    if isinstance(manifest, dict)
+                    else None
+                )
+            post = build_github_release_info(manifest, version)
+        else:
+            if version is None:
+                version = choose_version(manifest)
+            post = build_post(manifest, version)
         if not args.no_clipboard:
             if sys.platform != "win32":
                 raise OSError("Clipboard copying is supported only on Windows")

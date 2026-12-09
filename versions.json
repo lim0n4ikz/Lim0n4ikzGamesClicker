@@ -1,5 +1,5 @@
 {
-  "latest_version": "2.18.10",
+  "latest_version": "2.18.12",
   "download_url": "https://github.com/lim0n4ikz/Lim0n4ikzGamesClicker/releases/latest/download/Lim0n4ikzGamesClickerSetup.exe",
   "releases": [
     {
@@ -240,6 +240,26 @@
         ],
         "fixes": [
           "Увеличена высота окна настроек и подобран удобный размер кнопок."
+        ]
+      }
+    },
+    {
+      "version": "2.18.12",
+      "changes": {
+        "ru": [
+          "Экспорт профилей теперь открывается в системной папке «Загрузки».",
+          "Импорт профилей теперь открывается в системной папке «Загрузки»."
+        ],
+        "en": [
+          "Profile export now opens in the system Downloads folder.",
+          "Profile import now opens in the system Downloads folder."
+        ]
+      },
+      "telegram_post": {
+        "features": [],
+        "fixes": [
+          "Экспорт профилей теперь открывается в системной папке «Загрузки».",
+          "Импорт профилей теперь открывается в системной папке «Загрузки»."
         ]
       }
     }
