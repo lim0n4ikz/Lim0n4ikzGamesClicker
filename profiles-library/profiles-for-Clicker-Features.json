@@ -1,0 +1,169 @@
+{
+  "format": "lim0n4ikz-clicker-profiles",
+  "schema_version": 1,
+  "profiles": [
+    {
+      "icon": "⚡",
+      "name": "Тест: фиксированный интервал",
+      "mode": "Мгновенное нажатие",
+      "min": 1.0,
+      "max": 1.0,
+      "hold": 1.0,
+      "between": 0.2,
+      "key": "F",
+      "sequence": "",
+      "random": false
+    },
+    {
+      "icon": "🖱️",
+      "name": "Test CPS",
+      "mode": "Мгновенное нажатие",
+      "min": 1e-06,
+      "max": 9.0,
+      "hold": 1.0,
+      "between": 0.2,
+      "key": "LMB",
+      "sequence": "",
+      "coordinates": [],
+      "scenario": [],
+      "coordinate_smooth": false,
+      "coordinate_move_duration": 0.3,
+      "coordinate_random_move_duration": false,
+      "coordinate_move_duration_max": 0.5,
+      "coordinate_cycle_interval": 0.5,
+      "coordinate_cycle_interval_max": 1.0,
+      "coordinate_random_cycle_interval": false,
+      "coordinate_random_click_interval": false,
+      "random": false
+    },
+    {
+      "icon": "🖱️",
+      "name": "Тест: нажатие правой кнопки мыши",
+      "mode": "Мгновенное нажатие",
+      "min": 1.0,
+      "max": 1.0,
+      "hold": 1.0,
+      "between": 0.2,
+      "key": "ПКМ",
+      "sequence": "",
+      "random": false
+    },
+    {
+      "icon": "🖱️",
+      "name": "Тест: нажатие средней кнопки мыши",
+      "mode": "Мгновенное нажатие",
+      "min": 1.0,
+      "max": 1.0,
+      "hold": 1.0,
+      "between": 0.2,
+      "key": "СКМ",
+      "sequence": "",
+      "random": false
+    },
+    {
+      "icon": "🖱️",
+      "name": "Тест: нажатие левой кнопки мыши",
+      "mode": "Мгновенное нажатие",
+      "min": 2.0,
+      "max": 2.0,
+      "hold": 1.0,
+      "between": 0.2,
+      "key": "ЛКМ",
+      "sequence": "",
+      "random": false
+    },
+    {
+      "icon": "🎲",
+      "name": "Тест: случайный интервал",
+      "mode": "Мгновенное нажатие",
+      "min": 0.8,
+      "max": 1.6,
+      "hold": 1.0,
+      "between": 0.2,
+      "key": "F",
+      "sequence": "",
+      "random": true
+    },
+    {
+      "icon": "🔒",
+      "name": "Тест: удержание клавиши",
+      "mode": "Зажатие клавиши",
+      "min": 0.5,
+      "max": 0.5,
+      "hold": 0.5,
+      "between": 0.5,
+      "key": "SHIFT",
+      "sequence": "",
+      "random": false
+    },
+    {
+      "icon": "🔄",
+      "name": "Тест: последовательность клавиш",
+      "mode": "Последовательное нажатие",
+      "min": 0.5,
+      "max": 0.5,
+      "hold": 0.1,
+      "between": 0.5,
+      "key": "1",
+      "sequence": "1, 2, 3",
+      "random": false
+    },
+    {
+      "icon": "⌨️",
+      "name": "Тест: комбинация клавиш",
+      "mode": "Мгновенная комбинация",
+      "min": 1.0,
+      "max": 1.0,
+      "hold": 0.1,
+      "between": 0.2,
+      "key": "CTRL+SHIFT+X",
+      "sequence": "",
+      "random": false
+    },
+    {
+      "icon": "📍",
+      "name": "Тест: координатный режим (добавьте точки)",
+      "mode": "Клики по координатам",
+      "min": 0.5,
+      "max": 1.0,
+      "hold": 0.1,
+      "between": 0.2,
+      "key": "ЛКМ",
+      "sequence": "",
+      "coordinates": [],
+      "coordinate_smooth": false,
+      "coordinate_move_duration": 0.3,
+      "coordinate_random_move_duration": false,
+      "coordinate_move_duration_max": 0.5,
+      "coordinate_cycle_interval": 0.5,
+      "coordinate_cycle_interval_max": 1.0,
+      "coordinate_random_cycle_interval": true,
+      "coordinate_random_click_interval": false,
+      "random": false
+    },
+    {
+      "icon": "🎬",
+      "name": "Тест: сценарий (короткое нажатие Shift)",
+      "mode": "Записанный сценарий",
+      "min": 1.0,
+      "max": 1.0,
+      "hold": 0.1,
+      "between": 0.2,
+      "key": "SPACE",
+      "sequence": "",
+      "scenario": [
+        {
+          "type": "key_press",
+          "key": "SHIFT",
+          "delay": 0.0
+        },
+        {
+          "type": "key_release",
+          "key": "SHIFT",
+          "delay": 0.15
+        }
+      ],
+      "random": false
+    }
+  ]
+}

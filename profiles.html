@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Библиотека профилей · Lim0n4ikzGames Clicker</title>
+    <link rel="icon" href="lim0n4ikzgames.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #090f16;
+            --panel: rgba(17, 28, 36, 0.88);
+            --text: #f4f7f2;
+            --muted: #9aadb0;
+            --accent: #d7f36a;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 24px 18px;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 12% 8%, rgba(215, 243, 106, 0.13), transparent 28%),
+                radial-gradient(circle at 90% 80%, rgba(84, 212, 196, 0.12), transparent 30%),
+                var(--bg);
+            font-family: Inter, sans-serif;
+        }
+
+        .page {
+            width: min(100%, 900px);
+            margin: 0 auto;
+            padding: 30px;
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        }
+
+        .topbar,
+        .game-card-header,
+        .profile-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .topbar {
+            margin-bottom: 28px;
+        }
+
+        .brand {
+            color: #aab9ca;
+            font-size: 0.9rem;
+        }
+
+        .brand strong {
+            color: var(--text);
+        }
+
+        .language-switch {
+            display: flex;
+            gap: 7px;
+        }
+
+        .language-switch button {
+            padding: 7px 12px;
+            color: #9aaec9;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 30px;
+            cursor: pointer;
+            font: inherit;
+            font-size: 0.78rem;
+        }
+
+        .language-switch button.active {
+            color: white;
+            background: linear-gradient(135deg, #7c5cfc, #5b7cfa);
+            border-color: transparent;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 16px;
+            color: #a99cff;
+            font-size: 0.85rem;
+            text-decoration: none;
+        }
+
+        .back-link:hover {
+            color: #d0c8ff;
+        }
+
+        h1 {
+            margin-bottom: 9px;
+            background: linear-gradient(135deg, #f0f4ff, #c4b5fd);
+            background-clip: text;
+            color: transparent;
+            font-size: clamp(1.7rem, 5vw, 2.3rem);
+            letter-spacing: -0.6px;
+        }
+
+        .intro {
+            margin-bottom: 20px;
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.65;
+        }
+
+        .profile-search {
+            width: 100%;
+            margin: 0 0 20px;
+            padding: 11px 14px;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            font: inherit;
+        }
+
+        .profile-search:focus {
+            outline: 2px solid rgba(124, 92, 252, 0.55);
+            outline-offset: 1px;
+        }
+
+        .profile-search::placeholder {
+            color: #8293ac;
+        }
+
+        .submission-panel {
+            margin-bottom: 20px;
+            padding: 18px;
+            background:
+                linear-gradient(120deg, rgba(124, 92, 252, 0.13), rgba(84, 212, 196, 0.06)),
+                rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(124, 92, 252, 0.2);
+            border-radius: 16px;
+        }
+
+        .submission-panel h2 {
+            margin-bottom: 7px;
+            color: #e8edf5;
+            font-size: 1rem;
+        }
+
+        .submission-panel p {
+            color: #aab9ca;
+            font-size: 0.82rem;
+            line-height: 1.65;
+        }
+
+        .submission-panel .button {
+            margin-top: 12px;
+        }
+
+        .library-status {
+            min-height: 1.5em;
+            margin-bottom: 14px;
+            color: var(--muted);
+            font-size: 0.84rem;
+            line-height: 1.5;
+        }
+
+        .game-list {
+            display: grid;
+            gap: 16px;
+        }
+
+        .game-card {
+            min-width: 0;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 17px;
+        }
+
+        .game-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 18px 19px;
+            cursor: pointer;
+            list-style: none;
+        }
+
+        .game-card-header::-webkit-details-marker {
+            display: none;
+        }
+
+        .game-card-header h2 {
+            color: #e8edf5;
+            font-size: 1.15rem;
+            overflow-wrap: anywhere;
+        }
+
+        .game-card[open] .game-card-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .disclosure-indicator {
+            flex: 0 0 auto;
+            color: #a99cff;
+            transition: transform 0.2s ease;
+        }
+
+        .game-card[open] .disclosure-indicator {
+            transform: rotate(180deg);
+        }
+
+        .game-count {
+            margin-top: 5px;
+            color: #8293ac;
+            font-size: 0.76rem;
+        }
+
+        .game-card-body {
+            padding: 16px 19px 19px;
+        }
+
+        .game-card-actions,
+        .selection-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .game-card-actions {
+            justify-content: space-between;
+            margin-bottom: 13px;
+        }
+
+        .selection-actions {
+            justify-content: flex-end;
+        }
+
+        .select-all {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #aab9ca;
+            cursor: pointer;
+            font-size: 0.78rem;
+        }
+
+        .profile-checkbox {
+            width: 16px;
+            height: 16px;
+            accent-color: #8b73fc;
+            cursor: pointer;
+        }
+
+        .profile-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .profile-entry {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            background: rgba(255, 255, 255, 0.035);
+            border-radius: 11px;
+            cursor: pointer;
+        }
+
+        .profile-details {
+            display: flex;
+            min-width: 0;
+            align-items: flex-start;
+            gap: 9px;
+        }
+
+        .profile-icon {
+            flex: 0 0 auto;
+        }
+
+        .profile-name {
+            color: #dce5f1;
+            font-size: 0.85rem;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-mode {
+            display: block;
+            margin-top: 3px;
+            color: #8293ac;
+            font-size: 0.73rem;
+        }
+
+        .button {
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 13px;
+            color: white;
+            background: linear-gradient(135deg, #7c5cfc, #5b7cfa);
+            border: 0;
+            border-radius: 30px;
+            box-shadow: 0 6px 16px rgba(124, 92, 252, 0.2);
+            cursor: pointer;
+            font: inherit;
+            font-size: 0.76rem;
+            font-weight: 650;
+            text-decoration: none;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 9px 20px rgba(124, 92, 252, 0.32);
+        }
+
+        .button[aria-disabled="true"] {
+            opacity: 0.45;
+            box-shadow: none;
+            cursor: not-allowed;
+            pointer-events: none;
+            transform: none;
+        }
+
+        .button-secondary {
+            color: #c4b5fd;
+            background: rgba(124, 92, 252, 0.14);
+            box-shadow: none;
+        }
+
+        .empty-note {
+            padding: 20px;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px dashed rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        .lang-ru,
+        .lang-en {
+            display: none;
+        }
+
+        .lang-ru.active,
+        .lang-en.active {
+            display: block;
+        }
+
+        .language-switch .lang-ru.active,
+        .language-switch .lang-en.active {
+            display: inline-block;
+        }
+
+        @media (max-width: 560px) {
+            body {
+                padding: 10px;
+            }
+
+            .page {
+                padding: 22px 15px;
+                border-radius: 19px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+            }
+
+            .profile-entry {
+                align-items: flex-start;
+            }
+
+            .game-card-header {
+                padding: 15px;
+            }
+
+            .game-card-body {
+                padding: 14px 15px 15px;
+            }
+
+            .game-card-actions {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .selection-actions {
+                width: 100%;
+            }
+
+            .selection-actions .button {
+                flex: 1 1 auto;
+            }
+
+            .profile-entry .button {
+                padding: 8px 10px;
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <header class="topbar">
+            <div class="brand">🍋 <strong>Lim0n4ikzGames</strong> · Clicker</div>
+            <div class="language-switch" aria-label="Language">
+                <button id="lang-ru" class="active" type="button">🇷🇺 Рус</button>
+                <button id="lang-en" type="button">🇬🇧 En</button>
+            </div>
+        </header>
+
+        <a class="back-link lang-ru active" href="index.html">← На главную</a>
+        <a class="back-link lang-en" href="index.html">← Home</a>
+        <h1 class="lang-ru active">Открытые профили для игр</h1>
+        <h1 class="lang-en">Public game profiles</h1>
+        <p class="intro lang-ru active">
+            Найдите игру, откройте её и выберите нужные профили для скачивания или скачайте весь набор.
+        </p>
+        <p class="intro lang-en">
+            Search for a game, open it, and select profiles to download, or download the whole pack.
+        </p>
+        <input
+            id="profile-search"
+            class="profile-search"
+            type="search"
+            aria-label="Поиск профилей"
+            data-placeholder-ru="Поиск по игре, названию профиля или режиму"
+            data-placeholder-en="Search by game, profile name, or mode"
+        >
+        <section class="submission-panel" aria-labelledby="submission-title">
+            <h2 id="submission-title" class="lang-ru active">Хотите добавить профиль?</h2>
+            <h2 class="lang-en">Want to submit a profile?</h2>
+            <p class="lang-ru active">
+                Заполните Google-форму. Все заявки проходят модерацию, а одобренные профили
+                будут добавлены в открытую библиотеку. Присылайте файл строго через экспорт
+                в приложении Lim0n4ikzGames Clicker. Файлы, созданные или изменённые вне
+                приложения, не принимаются.
+            </p>
+            <p class="lang-en">
+                Submit the Google Form. Every submission is reviewed, and approved profiles
+                will be added to the public library. Submit files strictly using the export
+                feature in Lim0n4ikzGames Clicker. Files created or modified outside the app
+                will not be accepted.
+            </p>
+            <a
+                class="button"
+                href="https://forms.gle/d7TzPZy7ig7Bsyde6"
+                target="_blank"
+                rel="noopener"
+            >
+                📝 <span class="lang-ru active">Отправить профиль на модерацию</span>
+                <span class="lang-en">Submit profile for review</span>
+            </a>
+        </section>
+        <p id="library-status" class="library-status" role="status" aria-live="polite"></p>
+        <section id="game-list" class="game-list" aria-label="Game profiles"></section>
+    </main>
+
+    <script>
+        const PROFILE_LIBRARY_API_URL =
+            'https://api.github.com/repos/lim0n4ikz/Lim0n4ikzGamesClicker/contents/profiles-library?ref=main';
+        const PROFILE_FILE_FORMAT = 'lim0n4ikz-clicker-profiles';
+        let currentLanguage = 'ru';
+        let libraryFiles = [];
+        let libraryLoadState = 'loading';
+        let failedFiles = 0;
+        let downloadUrls = [];
+
+        function text(ru, en) {
+            return currentLanguage === 'ru' ? ru : en;
+        }
+
+        function element(tagName, className, value) {
+            const node = document.createElement(tagName);
+            if (className) {
+                node.className = className;
+            }
+            if (value !== undefined) {
+                node.textContent = value;
+            }
+            return node;
+        }
+
+        function revokeDownloads() {
+            downloadUrls.forEach(url => URL.revokeObjectURL(url));
+            downloadUrls = [];
+        }
+
+        function createDownload(data, filename, label, secondary) {
+            const link = element('a', `button${secondary ? ' button-secondary' : ''}`, label);
+            const url = URL.createObjectURL(new Blob(
+                [JSON.stringify(data, null, 2)],
+                { type: 'application/json' }
+            ));
+            downloadUrls.push(url);
+            link.href = url;
+            link.download = filename;
+            return link;
+        }
+
+        function getProfiles(data) {
+            if (Array.isArray(data)) {
+                return data;
+            }
+            if (
+                data &&
+                data.format === PROFILE_FILE_FORMAT &&
+                data.schema_version === 1 &&
+                Array.isArray(data.profiles)
+            ) {
+                return data.profiles;
+            }
+            throw new Error('Unsupported profile file format');
+        }
+
+        function getGameName(filename) {
+            const baseName = filename.replace(/\.json$/i, '');
+            const match = baseName.match(/^profiles-for-(.+)$/i);
+            return (match ? match[1] : baseName).replace(/[-_]+/g, ' ').trim();
+        }
+
+        function safeFilename(value) {
+            return value.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').trim() || 'profiles';
+        }
+
+        function setStatus(message) {
+            document.getElementById('library-status').textContent = message;
+        }
+
+        function updateGameSelection(card, game) {
+            const checkboxes = Array.from(card.querySelectorAll('.profile-checkbox-item'));
+            const selectedCount = checkboxes.filter(checkbox => checkbox.checked).length;
+            const selectAll = card.querySelector('.select-all-checkbox');
+            selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+            selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+
+            const downloadButton = card.querySelector('.download-selected');
+            downloadButton.textContent = text(
+                `Скачать выбранные (${selectedCount})`,
+                `Download selected (${selectedCount})`
+            );
+            if (downloadButton.dataset.downloadUrl) {
+                URL.revokeObjectURL(downloadButton.dataset.downloadUrl);
+                downloadUrls = downloadUrls.filter(
+                    url => url !== downloadButton.dataset.downloadUrl
+                );
+                delete downloadButton.dataset.downloadUrl;
+            }
+            if (selectedCount === 0) {
+                downloadButton.removeAttribute('href');
+                downloadButton.removeAttribute('download');
+                downloadButton.setAttribute('aria-disabled', 'true');
+                downloadButton.tabIndex = -1;
+                return;
+            }
+
+            const selectedProfiles = checkboxes
+                .filter(checkbox => checkbox.checked)
+                .map(checkbox => game.profiles[Number(checkbox.dataset.profileIndex)]);
+            const url = URL.createObjectURL(new Blob(
+                [JSON.stringify({
+                    format: PROFILE_FILE_FORMAT,
+                    schema_version: 1,
+                    profiles: selectedProfiles
+                }, null, 2)],
+                { type: 'application/json' }
+            ));
+            downloadUrls.push(url);
+            downloadButton.href = url;
+            downloadButton.download = `profiles-${safeFilename(game.title)}-selected.json`;
+            downloadButton.dataset.downloadUrl = url;
+            downloadButton.removeAttribute('aria-disabled');
+            downloadButton.tabIndex = 0;
+        }
+
+        function groupProfiles() {
+            const games = new Map();
+            libraryFiles.forEach(file => {
+                const title = getGameName(file.name);
+                const key = title.toLocaleLowerCase();
+                if (!games.has(key)) {
+                    games.set(key, { title, profiles: [] });
+                }
+                games.get(key).profiles.push(...file.profiles);
+            });
+            return Array.from(games.values()).sort((a, b) => a.title.localeCompare(b.title));
+        }
+
+        function renderLibrary() {
+            revokeDownloads();
+            const gameList = document.getElementById('game-list');
+            gameList.replaceChildren();
+
+            if (libraryLoadState === 'loading') {
+                setStatus(text('Загружаем список профилей…', 'Loading profiles…'));
+                return;
+            }
+            if (libraryLoadState === 'error') {
+                setStatus(text(
+                    'Не удалось загрузить список. Проверьте подключение и обновите страницу.',
+                    'Could not load the list. Check your connection and refresh the page.'
+                ));
+                return;
+            }
+            if (libraryLoadState === 'empty') {
+                setStatus(text(
+                    'Пока нет доступных игровых профилей.',
+                    'There are no game profiles yet.'
+                ));
+                return;
+            }
+
+            const allGames = groupProfiles();
+            if (allGames.length === 0) {
+                setStatus(failedFiles > 0
+                    ? text(
+                        `Не удалось загрузить файлы профилей: ${failedFiles}.`,
+                        `Could not load profile files: ${failedFiles}.`
+                    )
+                    : text(
+                        'Пока нет доступных игровых профилей.',
+                        'There are no game profiles yet.'
+                    ));
+                gameList.appendChild(element(
+                    'p',
+                    'empty-note',
+                    text(
+                        'Корректные профили не найдены.',
+                        'No valid profiles were found.'
+                    )
+                ));
+                return;
+            }
+
+            const query = document.getElementById('profile-search').value
+                .trim()
+                .toLocaleLowerCase();
+            const games = allGames.map(game => {
+                const gameMatches = game.title.toLocaleLowerCase().includes(query);
+                const visibleProfiles = game.profiles
+                    .map((profile, index) => ({ profile, index }))
+                    .filter(({ profile }) => !query || gameMatches || [
+                        profile.name,
+                        profile.mode || '',
+                        profile.key || ''
+                    ].join(' ').toLocaleLowerCase().includes(query));
+                return { ...game, visibleProfiles };
+            }).filter(game => game.visibleProfiles.length > 0);
+
+            if (games.length === 0) {
+                setStatus(text(
+                    'По вашему запросу профили не найдены.',
+                    'No profiles match your search.'
+                ));
+                return;
+            }
+
+            const profileCount = games.reduce(
+                (count, game) => count + game.visibleProfiles.length,
+                0
+            );
+            setStatus(failedFiles > 0
+                ? text(
+                    `Игр: ${games.length}, профилей: ${profileCount}. Не удалось прочитать файлов: ${failedFiles}.`,
+                    `Games: ${games.length}, profiles: ${profileCount}. Files that could not be read: ${failedFiles}.`
+                )
+                : text(
+                    `Игр: ${games.length}, профилей: ${profileCount}.`,
+                    `Games: ${games.length}, profiles: ${profileCount}.`
+                ));
+
+            games.forEach(game => {
+                const card = element('details', 'game-card');
+                card.open = Boolean(query);
+                const header = element('summary', 'game-card-header');
+                const heading = element('div', '');
+                heading.appendChild(element('h2', '', game.title));
+                heading.appendChild(element(
+                    'p',
+                    'game-count',
+                    text(
+                        query && game.visibleProfiles.length < game.profiles.length
+                            ? `${game.visibleProfiles.length} из ${game.profiles.length} проф.`
+                            : `${game.profiles.length} проф.`,
+                        query && game.visibleProfiles.length < game.profiles.length
+                            ? `${game.visibleProfiles.length} of ${game.profiles.length} profiles`
+                            : `${game.profiles.length} profile${game.profiles.length === 1 ? '' : 's'}`
+                    )
+                ));
+                header.appendChild(heading);
+                header.appendChild(element('span', 'disclosure-indicator', '⌄'));
+                card.appendChild(header);
+
+                const body = element('div', 'game-card-body');
+                const actions = element('div', 'game-card-actions');
+                const selectAllLabel = element('label', 'select-all');
+                const selectAll = element('input', 'profile-checkbox select-all-checkbox');
+                selectAll.type = 'checkbox';
+                selectAllLabel.appendChild(selectAll);
+                selectAllLabel.appendChild(element(
+                    'span',
+                    '',
+                    text('Выбрать все показанные', 'Select all shown')
+                ));
+                actions.appendChild(selectAllLabel);
+
+                const selectionActions = element('div', 'selection-actions');
+                selectionActions.appendChild(createDownload(
+                    {
+                        format: PROFILE_FILE_FORMAT,
+                        schema_version: 1,
+                        profiles: game.profiles
+                    },
+                    `profiles-for-${safeFilename(game.title)}.json`,
+                    text('Скачать набор', 'Download pack'),
+                    true
+                ));
+                const downloadSelected = element(
+                    'a',
+                    'button download-selected',
+                    text('Скачать выбранные (0)', 'Download selected (0)')
+                );
+                downloadSelected.setAttribute('aria-disabled', 'true');
+                downloadSelected.tabIndex = -1;
+                selectionActions.appendChild(downloadSelected);
+                actions.appendChild(selectionActions);
+                body.appendChild(actions);
+
+                const profileList = element('div', 'profile-list');
+                game.visibleProfiles.forEach(({ profile, index }) => {
+                    const row = element('label', 'profile-entry');
+                    const checkbox = element('input', 'profile-checkbox profile-checkbox-item');
+                    checkbox.type = 'checkbox';
+                    checkbox.setAttribute('aria-label', profile.name);
+                    checkbox.dataset.profileIndex = index;
+                    row.appendChild(checkbox);
+                    const details = element('div', 'profile-details');
+                    details.appendChild(element('span', 'profile-icon', profile.icon || '✨'));
+                    const profileInfo = element('div', '');
+                    profileInfo.appendChild(element('p', 'profile-name', profile.name));
+                    if (typeof profile.mode === 'string' && profile.mode) {
+                        profileInfo.appendChild(element('span', 'profile-mode', profile.mode));
+                    }
+                    details.appendChild(profileInfo);
+                    row.appendChild(details);
+                    profileList.appendChild(row);
+                });
+
+                body.appendChild(profileList);
+                card.appendChild(body);
+
+                updateGameSelection(card, game);
+                card.querySelectorAll('.profile-checkbox-item').forEach(checkbox => {
+                    checkbox.addEventListener('change', () => updateGameSelection(card, game));
+                });
+                selectAll.addEventListener('change', () => {
+                    card.querySelectorAll('.profile-checkbox-item').forEach(checkbox => {
+                        checkbox.checked = selectAll.checked;
+                    });
+                    updateGameSelection(card, game);
+                });
+                gameList.appendChild(card);
+            });
+        }
+
+        async function loadLibrary() {
+            try {
+                const response = await fetch(PROFILE_LIBRARY_API_URL, { cache: 'no-store' });
+                if (!response.ok) {
+                    throw new Error(`Profile library request failed: ${response.status}`);
+                }
+                const directory = await response.json();
+                if (!Array.isArray(directory)) {
+                    throw new Error('Profile library response is not a file list');
+                }
+
+                const files = directory.filter(file =>
+                    file.type === 'file' &&
+                    typeof file.name === 'string' &&
+                    /\.json$/i.test(file.name)
+                );
+                if (files.length === 0) {
+                    libraryLoadState = 'empty';
+                    renderLibrary();
+                    return;
+                }
+
+                const results = await Promise.all(files.map(async file => {
+                    try {
+                        if (typeof file.download_url !== 'string') {
+                            throw new Error('Profile file has no download URL');
+                        }
+                        const fileResponse = await fetch(file.download_url, { cache: 'no-store' });
+                        if (!fileResponse.ok) {
+                            throw new Error(`Profile file request failed: ${fileResponse.status}`);
+                        }
+                        const data = await fileResponse.json();
+                        const profiles = getProfiles(data);
+                        if (profiles.some(profile =>
+                            !profile ||
+                            typeof profile !== 'object' ||
+                            Array.isArray(profile) ||
+                            typeof profile.name !== 'string'
+                        )) {
+                            throw new Error('Profile file contains an invalid profile');
+                        }
+                        return { name: file.name, profiles };
+                    } catch (error) {
+                        console.error(`Could not load profile file "${file.name}"`, error);
+                        return null;
+                    }
+                }));
+
+                libraryFiles = results.filter(Boolean);
+                failedFiles = files.length - libraryFiles.length;
+                libraryLoadState = 'loaded';
+                renderLibrary();
+            } catch (error) {
+                console.error(error);
+                libraryLoadState = 'error';
+                renderLibrary();
+            }
+        }
+
+        function setLanguage(language) {
+            currentLanguage = language;
+            document.documentElement.lang = language;
+            document.getElementById('lang-ru').classList.toggle('active', language === 'ru');
+            document.getElementById('lang-en').classList.toggle('active', language === 'en');
+            document.querySelectorAll('.lang-ru').forEach(node => {
+                node.classList.toggle('active', language === 'ru');
+            });
+            document.querySelectorAll('.lang-en').forEach(node => {
+                node.classList.toggle('active', language === 'en');
+            });
+            const search = document.getElementById('profile-search');
+            search.placeholder = search.getAttribute(`data-placeholder-${language}`);
+            search.setAttribute('aria-label', search.placeholder);
+            renderLibrary();
+        }
+
+        document.getElementById('lang-ru').addEventListener('click', () => setLanguage('ru'));
+        document.getElementById('lang-en').addEventListener('click', () => setLanguage('en'));
+        document.getElementById('profile-search').addEventListener('input', renderLibrary);
+        window.addEventListener('pagehide', revokeDownloads);
+        setLanguage('ru');
+        loadLibrary();
+    </script>
+</body>
+</html>

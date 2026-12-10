@@ -32,7 +32,9 @@ from PySide6.QtWidgets import (
     QTextEdit, QFrame, QCheckBox, QMessageBox, QRadioButton,
     QMenu, QDialog, QDialogButtonBox, QFormLayout, QSizePolicy, QScrollArea,
     QTextBrowser, QFileDialog, QStyle, QStyleOptionButton, QGroupBox,
-    QListWidget, QWizard, QWizardPage,
+    QListWidget, QTreeWidget, QTreeWidgetItem,
+    QWizard, QWizardPage,
+    QInputDialog,
 )
 
 from pynput import keyboard, mouse
@@ -492,10 +494,20 @@ if sys.platform == "win32":
 # ============================================================
 
 APP_NAME = "Lim0n4ikzGames Clicker"
-APP_VERSION = "2.18.12"
+APP_VERSION = "2.35.16"
 BUG_REPORT_URL = "https://forms.gle/MZvS2rtF4Sae8eAV6"
+PROFILE_LIBRARY_URL = (
+    "https://github.com/lim0n4ikz/Lim0n4ikzGamesClicker/"
+    "tree/main/profiles-library"
+)
 PROFILE_FILE_FORMAT = "lim0n4ikz-clicker-profiles"
 MAX_PROFILE_FILE_SIZE = 5 * 1024 * 1024
+PROFILE_DEFAULT_GAME = "Other"
+PROFILE_GAME_DEFAULT_EMOJI = "🎮"
+PROFILE_EMOJIS = (
+    "✨", "⚡", "🎲", "🔒", "🔄", "⌨️", "🖱️", "📍", "🎬",
+    "🎮", "⭐", "🔥", "💎", "🧰", "🏎️", "🚗", "🎰", "⛏️",
+)
 VERSION_MANIFEST_URL = (
     "https://raw.githubusercontent.com/lim0n4ikz/"
     "Lim0n4ikzGamesClicker/main/versions.json"
@@ -571,8 +583,20 @@ def parse_update_manifest(manifest, current_version):
                     f"Release {release_version} has an invalid {language} changelog"
                 )
             localized_changes[language] = items
+        tutorial_on_update = release.get("tutorial_on_update", "-")
+        if tutorial_on_update not in ("+", "-"):
+            raise ValueError(
+                f"Release {release_version} has an invalid tutorial_on_update flag"
+            )
         validated_releases.append(
-            (release_key, {"version": release_version, "changes": localized_changes})
+            (
+                release_key,
+                {
+                    "version": release_version,
+                    "changes": localized_changes,
+                    "tutorial_on_update": tutorial_on_update,
+                },
+            )
         )
 
     if latest_key <= current_key:
@@ -591,6 +615,36 @@ def parse_update_manifest(manifest, current_version):
         "download_url": download_url,
         "releases": updates,
     }
+
+
+def tutorial_release_versions(manifest, previous_version, current_version):
+    releases = manifest.get("releases")
+    if not isinstance(releases, list):
+        raise ValueError("Update manifest releases must be a list")
+    current_key = version_key(current_version)
+    previous_key = (
+        version_key(previous_version)
+        if previous_version is not None
+        else None
+    )
+    pending_versions = []
+    for release in releases:
+        if not isinstance(release, dict):
+            raise ValueError("Update manifest contains an invalid release")
+        release_version = release.get("version")
+        release_key = version_key(release_version)
+        show_tutorial = release.get("tutorial_on_update", "-")
+        if show_tutorial not in ("+", "-"):
+            raise ValueError(
+                f"Release {release_version} has an invalid tutorial_on_update flag"
+            )
+        if (
+            show_tutorial == "+"
+            and release_key <= current_key
+            and (previous_key is None or release_key > previous_key)
+        ):
+            pending_versions.append(release_version)
+    return sorted(pending_versions, key=version_key)
 
 
 class UpdateCheckSignals(QObject):
@@ -672,6 +726,9 @@ QLineEdit:focus, QComboBox:focus, QTextEdit:focus { border: 1px solid #4d91ff; }
 QComboBox::drop-down { border: none; width: 28px; }
 QPushButton { background: #102238; border: 1px solid #335271; border-radius: 9px; padding: 10px 15px; font-weight: 600; }
 QPushButton:hover { background: #17304d; }
+QPushButton:disabled {
+    background: #091622; border-color: #223952; color: #6a7d9b;
+}
 QPushButton#blue { background: #286bd2; border: 1px solid #5b9cff; }
 QPushButton#blue:hover { background: #347be8; }
 QPushButton#green { background: #126d3a; border: 1px solid #38d77c; }
@@ -682,6 +739,34 @@ QPushButton#yellow { background: #30270f; border: 1px solid #80651d; color: #ffd
 QCheckBox { spacing: 9px; color: #dce7f5; }
 QCheckBox::indicator { width: 20px; height: 20px; border-radius: 6px; background: #17283a; border: 1px solid #34516d; }
 QCheckBox::indicator:checked { background: #286bd2; border: 1px solid #5b9cff; }
+QTreeWidget#profileManagementTree {
+    background: #06111c; border: 1px solid #29425e;
+    border-radius: 12px; padding: 7px; outline: none;
+}
+QTreeWidget#profileManagementTree::item {
+    border: 1px solid transparent; border-radius: 8px;
+    padding: 8px 7px; margin: 2px;
+}
+QTreeWidget#profileManagementTree::item:hover {
+    background: #102238; border-color: #335271;
+}
+QTreeWidget#profileManagementTree::item:selected {
+    background: #17304d; border-color: #5b9cff; color: #eef5ff;
+}
+QFrame#profileManagementActionPanel {
+    background: #091622; border: 1px solid #223952;
+    border-radius: 12px;
+}
+QFrame#profileManagementDivider {
+    background: #223952; border: none; max-height: 1px;
+}
+QLabel#profileManagementSection {
+    color: #75aaff; font-size: 14px; font-weight: 700;
+}
+QLabel#profileManagementHint { color: #91a4ba; font-size: 12px; }
+QPushButton#profileManagementMoveButton {
+    font-size: 18px; padding: 7px; min-width: 46px; max-width: 46px;
+}
 
 QPushButton#menu-btn { background: #1a2d44; border: 1px solid #3a5a7a; border-radius: 6px; font-size: 18px; color: #b0ccee; }
 QPushButton#menu-btn:hover { background: #2a4060; }
@@ -1053,6 +1138,7 @@ class ModeTutorialSelectionDialog(QDialog):
         super().__init__(main_window)
         self.main_window = main_window
         self.selected_modes = []
+        self.settings_tutorial_selected = False
         self.setWindowTitle(main_window.tr("mode_tutorial_select_title"))
         layout = QVBoxLayout(self)
         layout.setSpacing(8)
@@ -1080,6 +1166,14 @@ class ModeTutorialSelectionDialog(QDialog):
         )
         layout.addWidget(self.show_all_button)
 
+        self.settings_tutorial_button = QPushButton(
+            main_window.tr("settings_tutorial_button")
+        )
+        self.settings_tutorial_button.clicked.connect(
+            self._select_settings_tutorial
+        )
+        layout.addWidget(self.settings_tutorial_button)
+
         cancel_button = QPushButton(main_window.tr("dialog_cancel"))
         cancel_button.clicked.connect(self.reject)
         layout.addWidget(cancel_button)
@@ -1087,6 +1181,10 @@ class ModeTutorialSelectionDialog(QDialog):
 
     def _select_modes(self, modes):
         self.selected_modes = list(modes)
+        self.accept()
+
+    def _select_settings_tutorial(self):
+        self.settings_tutorial_selected = True
         self.accept()
 
 
@@ -1357,6 +1455,136 @@ class ModeTutorialWizard(QWizard):
         super().closeEvent(event)
 
 
+class SettingsTutorialWizard(QWizard):
+    STEPS = (
+        (
+            "settings_tutorial_step_general",
+            "settings_tutorial_body_general",
+            ("lang_combo", "theme_combo"),
+        ),
+        (
+            "settings_tutorial_step_learning",
+            "settings_tutorial_body_learning",
+            ("mode_tutorial_button", "settings_tutorial_button"),
+        ),
+        (
+            "settings_tutorial_step_updates",
+            "settings_tutorial_body_updates",
+            ("update_check_button", "bug_report_button"),
+        ),
+        (
+            "settings_tutorial_step_profiles",
+            "settings_tutorial_body_profiles",
+            (
+                "profiles_manage_button",
+                "profiles_export_button",
+                "profiles_import_button",
+                "profiles_library_button",
+            ),
+        ),
+        (
+            "settings_tutorial_step_emergency",
+            "settings_tutorial_body_emergency",
+            ("emergency_stop_warning_label", "emergency_stop_assign_button"),
+        ),
+    )
+
+    def __init__(self, main_window):
+        super().__init__(
+            main_window.settings_dialog,
+            Qt.Tool | Qt.WindowStaysOnTopHint,
+        )
+        self.main_window = main_window
+        self.page_targets = []
+        self.setWizardStyle(QWizard.ClassicStyle)
+        self.setModal(False)
+
+        theme_colors = THEME_COLOR_MAPS.get(main_window.theme, {})
+        background_color = theme_colors.get("#060d16", "#060d16")
+        text_color = theme_colors.get("#eef5ff", "#eef5ff")
+        palette = self.palette()
+        palette.setColor(QPalette.Window, QColor(background_color))
+        palette.setColor(QPalette.Base, QColor(background_color))
+        palette.setColor(QPalette.WindowText, QColor(text_color))
+        palette.setColor(QPalette.Text, QColor(text_color))
+        self.setPalette(palette)
+        self.setAutoFillBackground(True)
+        self.setWindowTitle(main_window.tr("settings_tutorial_title"))
+        self.setButtonText(QWizard.BackButton, main_window.tr("tutorial_back"))
+        self.setButtonText(QWizard.NextButton, main_window.tr("tutorial_next"))
+        self.setButtonText(QWizard.FinishButton, main_window.tr("dialog_close"))
+        self.setButtonText(QWizard.CancelButton, main_window.tr("dialog_close"))
+
+        for title_key, body_key, target_names in self.STEPS:
+            page = QWizardPage()
+            page_palette = page.palette()
+            page_palette.setColor(QPalette.Window, QColor(background_color))
+            page_palette.setColor(QPalette.Base, QColor(background_color))
+            page_palette.setColor(QPalette.WindowText, QColor(text_color))
+            page_palette.setColor(QPalette.Text, QColor(text_color))
+            page.setPalette(page_palette)
+            page.setAttribute(Qt.WA_StyledBackground, True)
+            page.setStyleSheet(
+                f"background-color: {background_color}; color: {text_color};"
+            )
+            page.setTitle(main_window.tr(title_key))
+            label = QLabel(main_window.tr(body_key))
+            label.setWordWrap(True)
+            label.setStyleSheet(
+                f"background-color: {background_color}; color: {text_color};"
+            )
+            page_layout = QVBoxLayout(page)
+            page_layout.addWidget(label)
+            self.addPage(page)
+            self.page_targets.append(
+                [getattr(main_window, name) for name in target_names]
+            )
+
+        self.currentIdChanged.connect(self._highlight_current_step)
+        self.finished.connect(
+            lambda _result:
+            main_window.clear_settings_tutorial_highlights()
+        )
+        self.resize(500, 350)
+        self._position_next_to_settings()
+        self._highlight_current_step(self.currentId())
+
+    def _position_next_to_settings(self):
+        settings_dialog = self.main_window.settings_dialog
+        screen = settings_dialog.screen()
+        if screen is None:
+            return
+        available = screen.availableGeometry()
+        settings_rect = settings_dialog.frameGeometry()
+        x = settings_rect.right() + 12
+        if x + self.width() > available.right():
+            x = settings_rect.left() - self.width() - 12
+        if x < available.left():
+            x = available.right() - self.width()
+        y = min(
+            max(settings_rect.top(), available.top()),
+            available.bottom() - self.height(),
+        )
+        self.move(x, y)
+
+    def _highlight_current_step(self, page_id):
+        if 0 <= page_id < len(self.page_targets):
+            targets = self.page_targets[page_id]
+            if targets:
+                self.main_window.settings_scroll.ensureWidgetVisible(
+                    targets[0],
+                    16,
+                    16,
+                )
+                self.main_window.highlight_settings_tutorial_targets(
+                    targets
+                )
+
+    def closeEvent(self, event):
+        self.main_window._finish_settings_tutorial(self)
+        super().closeEvent(event)
+
+
 class ScenarioEditorDialog(QDialog):
     def __init__(self, actions, parent):
         super().__init__(parent)
@@ -1523,6 +1751,35 @@ class ProfileEditDialog(QDialog):
 
         self.name_edit = QLineEdit(self.profile.get("name", ""))
         self.icon_edit = QLineEdit(self.profile.get("icon", "✨"))
+        self.icon_chooser_button = QPushButton("😊")
+        self.icon_chooser_button.setFont(QFont("Segoe UI Emoji", 14))
+        self.icon_chooser_menu = QMenu(self)
+        for emoji in PROFILE_EMOJIS:
+            action = self.icon_chooser_menu.addAction(emoji)
+            action.triggered.connect(
+                lambda checked=False, selected=emoji:
+                self.icon_edit.setText(selected)
+            )
+        self.icon_chooser_button.clicked.connect(
+            lambda: self.icon_chooser_menu.exec(
+                self.icon_chooser_button.mapToGlobal(
+                    QPoint(0, self.icon_chooser_button.height())
+                )
+            )
+        )
+        icon_box = QHBoxLayout()
+        icon_box.addWidget(self.icon_edit)
+        icon_box.addWidget(self.icon_chooser_button)
+        self.game_combo = QComboBox()
+        self.game_combo.setEditable(True)
+        for game in parent.profile_game_names():
+            self.game_combo.addItem(parent.profile_game_display(game), game)
+        profile_game = self.profile.get("game", PROFILE_DEFAULT_GAME)
+        game_index = self.game_combo.findData(profile_game)
+        if game_index >= 0:
+            self.game_combo.setCurrentIndex(game_index)
+        else:
+            self.game_combo.setEditText(str(profile_game))
         self.key_edit = QLineEdit(parent.display_key_token(self.profile.get("key", "SPACE")))
         self.key_edit.setReadOnly(True)
         self.key_assign_btn = QPushButton(parent.tr('button_assign'))
@@ -1534,6 +1791,7 @@ class ProfileEditDialog(QDialog):
         key_box.addWidget(self.key_assign_btn)
         self.name_label = QLabel()
         self.icon_label = QLabel()
+        self.game_label = QLabel()
         self.mode_combo = QComboBox()
         modes = [
             parent.tr('mode_instant'),
@@ -1769,7 +2027,8 @@ class ProfileEditDialog(QDialog):
         scenario_layout.addLayout(scenario_buttons)
 
         layout.addRow(self.name_label, self.name_edit)
-        layout.addRow(self.icon_label, self.icon_edit)
+        layout.addRow(self.icon_label, icon_box)
+        layout.addRow(self.game_label, self.game_combo)
         self.key_edit.installEventFilter(self)
         self.key_label = QLabel(parent.tr('label_click_key') + ":")
         layout.addRow(self.key_label, key_box)
@@ -1806,6 +2065,10 @@ class ProfileEditDialog(QDialog):
         self.setWindowTitle(self.parent.tr('profile_edit_title'))
         self.name_label.setText(self.parent.tr('profile_name') + ":")
         self.icon_label.setText(self.parent.tr('profile_icon') + ":")
+        self.game_label.setText(self.parent.tr('profile_game') + ":")
+        self.icon_chooser_button.setToolTip(
+            self.parent.tr('profile_icon_picker')
+        )
         self.key_label.setText(self.parent.tr('label_click_key') + ":")
         self.mode_label.setText(self.parent.tr('label_mode') + ":")
         self.sequence_label.setText(self.parent.tr('label_sequence') + ":")
@@ -1974,9 +2237,21 @@ class ProfileEditDialog(QDialog):
             if is_coordinate_mode
             else self.random_interval.isChecked()
         )
+        game_index = self.game_combo.currentIndex()
+        if (
+            game_index >= 0
+            and self.game_combo.currentText()
+            == self.game_combo.itemText(game_index)
+        ):
+            game = self.game_combo.currentData()
+        else:
+            game = self.game_combo.currentText().strip()
+        if not isinstance(game, str) or not game.strip():
+            game = PROFILE_DEFAULT_GAME
         return {
             "icon": self.icon_edit.text(),
             "name": self.name_edit.text(),
+            "game": game.strip(),
             "mode": mode_names[self.mode_combo.currentIndex()],
             "min": self._interval_value(self.min_edit),
             "max": self._interval_value(self.max_edit),
@@ -2891,20 +3166,14 @@ class ClickerWorker(QThread):
             if remaining <= 0:
                 return False
             duration = min(duration, remaining)
-        if duration < 0.01:
-            deadline = time.perf_counter() + duration
-            while time.perf_counter() < deadline:
-                if self.stop_event.is_set() or self.duration_limit_expired():
-                    return False
-                time.sleep(0)
-            return (
-                not self.stop_event.is_set()
-                and not self.duration_limit_expired()
-            )
-        return (
-            not self.stop_event.wait(duration)
-            and not self.duration_limit_expired()
-        )
+        deadline = time.perf_counter() + duration
+        while True:
+            if self.stop_event.is_set() or self.duration_limit_expired():
+                return False
+            remaining = deadline - time.perf_counter()
+            if remaining <= 0:
+                return True
+            time.sleep(min(remaining, 0.005))
 
     def move_cursor_smoothly(self, x, y, duration):
         destination = (int(x), int(y))
@@ -2990,6 +3259,7 @@ class ProfileSelectionDialog(QDialog):
         title_key='profiles_export',
         description=None,
         profile_details=None,
+        select_all_key='profiles_select_all',
     ):
         super().__init__(parent)
         self.profiles = profiles
@@ -3005,7 +3275,7 @@ class ProfileSelectionDialog(QDialog):
             layout.addWidget(description_label)
 
         self.select_all_checkbox = CheckmarkCheckBox(
-            translate('profiles_select_all')
+            translate(select_all_key)
         )
         self.select_all_checkbox.setChecked(True)
         self.select_all_checkbox.clicked.connect(
@@ -3087,20 +3357,486 @@ class ProfileSelectionDialog(QDialog):
         ]
 
 
+class ImportComboBox(QComboBox):
+    def wheelEvent(self, event):
+        event.ignore()
+
+
+class ProfileGameAssignmentDialog(QDialog):
+    CREATE_GAME_ROLE = Qt.UserRole + 1
+    SOURCE_GAME_ROLE = Qt.UserRole + 2
+
+    def __init__(
+        self,
+        profiles,
+        games,
+        translate,
+        display_game,
+        grouped_import,
+        initial_game,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self.profiles = profiles
+        self.translate = translate
+        self.display_game = display_game
+        self.grouped_import = grouped_import
+        self.initial_game = initial_game
+        self.games = list(dict.fromkeys(
+            [PROFILE_DEFAULT_GAME] + list(games)
+        ))
+        self.group_game_combos = {}
+        self.profile_game_combos = []
+        self.profile_game_targets = []
+        self.game_combos = []
+        self.last_game_choices = {}
+        self.pending_source_games = set()
+        self.setMinimumSize(480, 360)
+        self.setWindowTitle(
+            translate(
+                'profiles_import_groups_title'
+                if grouped_import
+                else 'profiles_import_legacy_title'
+            )
+        )
+
+        layout = QVBoxLayout(self)
+        description_key = (
+            'profiles_import_groups_description'
+            if grouped_import
+            else 'profiles_import_legacy_description'
+        )
+        description = QLabel(translate(description_key))
+        description.setWordWrap(True)
+        layout.addWidget(description)
+
+        if grouped_import:
+            self._create_group_mapping(layout)
+        else:
+            self._create_legacy_mapping(layout)
+
+        self.buttons = QDialogButtonBox(
+            QDialogButtonBox.Ok | QDialogButtonBox.Cancel
+        )
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        self.buttons.button(QDialogButtonBox.Ok).setText(
+            translate('profiles_import_continue')
+        )
+        self.buttons.button(QDialogButtonBox.Cancel).setText(
+            translate('dialog_cancel')
+        )
+        layout.addWidget(self.buttons)
+
+    def _create_game_combo(self, default_game):
+        combo = ImportComboBox()
+        combo.setEditable(False)
+        for game in self.games:
+            combo.addItem(self.display_game(game), game)
+        matching_index = next(
+            (
+                index
+                for index, game in enumerate(self.games)
+                if game.casefold() == default_game.casefold()
+            ),
+            -1,
+        )
+        if matching_index >= 0:
+            combo.setCurrentIndex(matching_index)
+        elif self.grouped_import and default_game:
+            combo.addItem(
+                self.translate(
+                    'profiles_import_create_source_game',
+                    self.display_game(default_game),
+                ),
+                default_game,
+            )
+            combo.setItemData(
+                combo.count() - 1,
+                True,
+                self.SOURCE_GAME_ROLE,
+            )
+            self.pending_source_games.add(default_game)
+            combo.setCurrentIndex(combo.count() - 1)
+
+        combo.addItem(
+            self.translate('profiles_import_create_game_option'),
+            None,
+        )
+        combo.setItemData(
+            combo.count() - 1,
+            True,
+            self.CREATE_GAME_ROLE,
+        )
+        self.game_combos.append(combo)
+        self.last_game_choices[combo] = self._game_choice(combo)
+        combo.currentIndexChanged.connect(
+            lambda index, selected_combo=combo:
+            self._handle_game_combo_change(selected_combo, index)
+        )
+        return combo
+
+    def _game_choice(self, combo):
+        index = combo.currentIndex()
+        if index < 0:
+            return None, False
+        return (
+            combo.itemData(index),
+            bool(combo.itemData(index, self.SOURCE_GAME_ROLE)),
+        )
+
+    def _handle_game_combo_change(self, combo, index):
+        if combo.itemData(index, self.CREATE_GAME_ROLE):
+            self._prompt_for_new_game(combo)
+            return
+        self.last_game_choices[combo] = self._game_choice(combo)
+
+    def _restore_game_choice(self, combo):
+        choice, is_source_game = self.last_game_choices.get(
+            combo,
+            (PROFILE_DEFAULT_GAME, False),
+        )
+        for index in range(combo.count()):
+            if (
+                not combo.itemData(index, self.CREATE_GAME_ROLE)
+                and combo.itemData(index) == choice
+                and bool(combo.itemData(index, self.SOURCE_GAME_ROLE))
+                == is_source_game
+            ):
+                was_blocked = combo.blockSignals(True)
+                combo.setCurrentIndex(index)
+                combo.blockSignals(was_blocked)
+                return
+
+    def _prompt_for_new_game(self, selected_combo):
+        name, accepted = QInputDialog.getText(
+            self,
+            self.translate('profile_game_add_title'),
+            self.translate('profile_game_add_prompt'),
+        )
+        name = name.strip()
+        if not accepted or not name:
+            if accepted:
+                QMessageBox.warning(
+                    self,
+                    self.translate('profile_game_add_title'),
+                    self.translate('profile_game_add_empty'),
+                )
+            self._restore_game_choice(selected_combo)
+            return
+
+        duplicate = next(
+            (
+                game
+                for game in self.games + list(self.pending_source_games)
+                if game.casefold() == name.casefold()
+            ),
+            None,
+        )
+        if duplicate is not None:
+            QMessageBox.warning(
+                self,
+                self.translate('profile_game_add_title'),
+                self.translate(
+                    'profile_game_add_duplicate',
+                    self.display_game(duplicate),
+                ),
+            )
+            self._restore_game_choice(selected_combo)
+            return
+
+        self.games.append(name)
+        for combo in self.game_combos:
+            was_blocked = combo.blockSignals(True)
+            insert_index = combo.count() - 1
+            combo.insertItem(
+                insert_index,
+                self.display_game(name),
+                name,
+            )
+            if combo is selected_combo:
+                combo.setCurrentIndex(insert_index)
+            else:
+                self._restore_game_choice(combo)
+            combo.blockSignals(was_blocked)
+            self.last_game_choices[combo] = self._game_choice(combo)
+
+    def _create_group_mapping(self, layout):
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        heading = QHBoxLayout()
+        heading.addWidget(
+            QLabel(self.translate('profiles_import_source_game')),
+            1,
+        )
+        heading.addWidget(
+            QLabel(self.translate('profiles_import_destination_game')),
+            2,
+        )
+        content_layout.addLayout(heading)
+        source_games = sorted(
+            {profile.get("game", PROFILE_DEFAULT_GAME) for profile in self.profiles},
+            key=lambda game: (
+                game != PROFILE_DEFAULT_GAME,
+                game.casefold(),
+            ),
+        )
+        for source_game in source_games:
+            row = QWidget()
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(0, 2, 0, 2)
+            source_label = QLabel(self.display_game(source_game))
+            target_combo = self._create_game_combo(source_game)
+            self.group_game_combos[source_game] = target_combo
+            row_layout.addWidget(source_label, 1)
+            row_layout.addWidget(target_combo, 2)
+            content_layout.addWidget(row)
+        content_layout.addStretch()
+        scroll.setWidget(content)
+        scroll.setMinimumHeight(180)
+        layout.addWidget(scroll, 1)
+
+    def _create_legacy_mapping(self, layout):
+        mode_row = QHBoxLayout()
+        mode_label = QLabel(self.translate('profiles_import_legacy_mode'))
+        self.mode_combo = ImportComboBox()
+        self.mode_combo.addItem(
+            self.translate('profiles_import_one_game'),
+            "one_game",
+        )
+        self.mode_combo.addItem(
+            self.translate('profiles_import_game_per_profile'),
+            "per_profile",
+        )
+        mode_row.addWidget(mode_label)
+        mode_row.addWidget(self.mode_combo, 1)
+        layout.addLayout(mode_row)
+
+        self.single_game_row = QWidget()
+        single_game_layout = QHBoxLayout(self.single_game_row)
+        single_game_layout.setContentsMargins(0, 0, 0, 0)
+        single_game_layout.addWidget(
+            QLabel(self.translate('profile_game'))
+        )
+        self.single_game_combo = self._create_game_combo(
+            self.initial_game
+        )
+        single_game_layout.addWidget(self.single_game_combo, 1)
+        layout.addWidget(self.single_game_row)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        for profile in self.profiles:
+            row = QWidget()
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(0, 2, 0, 2)
+            profile_label = QLabel(
+                f'{profile.get("icon", "✨")} {profile["name"]}'
+            )
+            game_combo = self._create_game_combo(self.initial_game)
+            self.profile_game_combos.append(game_combo)
+            row_layout.addWidget(profile_label, 1)
+            row_layout.addWidget(game_combo, 1)
+            content_layout.addWidget(row)
+        content_layout.addStretch()
+        scroll.setWidget(content)
+        scroll.setMinimumHeight(180)
+        self.per_profile_scroll = scroll
+        layout.addWidget(scroll, 1)
+        self.mode_combo.currentIndexChanged.connect(
+            self._update_legacy_mapping_mode
+        )
+        self._update_legacy_mapping_mode()
+
+    def _update_legacy_mapping_mode(self, *_):
+        one_game = self.mode_combo.currentData() == "one_game"
+        self.single_game_row.setVisible(one_game)
+        self.per_profile_scroll.setVisible(not one_game)
+
+    def _combo_game_value(self, combo):
+        game = combo.currentData()
+        if game == self.translate('profiles_game_default'):
+            game = PROFILE_DEFAULT_GAME
+        if not isinstance(game, str) or not game.strip():
+            return None
+        return game.strip()
+
+    def selected_game_targets(self):
+        if self.grouped_import:
+            targets_by_source = {
+                source: self._combo_game_value(combo)
+                for source, combo in self.group_game_combos.items()
+            }
+            return [
+                targets_by_source[profile.get("game", PROFILE_DEFAULT_GAME)]
+                for profile in self.profiles
+            ]
+        if self.mode_combo.currentData() == "one_game":
+            game = self._combo_game_value(self.single_game_combo)
+            return [game] * len(self.profiles)
+        return [
+            self._combo_game_value(combo)
+            for combo in self.profile_game_combos
+        ]
+
+    def accept(self):
+        targets = self.selected_game_targets()
+        if any(target is None for target in targets):
+            QMessageBox.warning(
+                self,
+                self.translate('profiles_import'),
+                self.translate('profiles_import_game_required'),
+            )
+            return
+        self.profile_game_targets = targets
+        super().accept()
+
+
 class ProfileManagementDialog(QDialog):
+    ITEM_TYPE_ROLE = Qt.UserRole + 1
+
     def __init__(self, profiles, translate, parent=None):
         super().__init__(parent)
         self.profiles = profiles
-        self.profile_checkboxes = []
+        self.profile_item_pairs = []
+        self.profiles_by_id = {}
         self.translate = translate
+        self.parent_window = parent
         self.setWindowTitle(translate('profiles_manage'))
-        self.setMinimumSize(420, 400)
+        self.setObjectName("profileManagementDialog")
+        self.setMinimumSize(820, 560)
+        self.resize(940, 650)
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 18, 18, 16)
+        layout.setSpacing(10)
+
+        heading = QLabel(translate('profiles_manage_tree_heading'))
+        heading.setObjectName("profileManagementSection")
+        layout.addWidget(heading)
+        hint = QLabel(translate('profiles_manage_tree_hint'))
+        hint.setObjectName("profileManagementHint")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+
+        self.search_edit = QLineEdit()
+        self.search_edit.setPlaceholderText(
+            translate('profiles_search_placeholder')
+        )
+        self.search_edit.textChanged.connect(self._filter_profiles)
+        layout.addWidget(self.search_edit)
+
+        content_layout = QHBoxLayout()
+        content_layout.setSpacing(14)
+        self.profile_tree = QTreeWidget()
+        self.profile_tree.setObjectName("profileManagementTree")
+        self.profile_tree.setHeaderHidden(True)
+        self.profile_tree.setMinimumWidth(420)
+        self.profile_tree.setMinimumHeight(300)
+        self.profile_tree.currentItemChanged.connect(
+            self._update_game_controls
+        )
+        self.profile_tree.itemChanged.connect(
+            self._update_selection_state
+        )
+        content_layout.addWidget(self.profile_tree, 1)
+
+        actions_panel = QFrame()
+        actions_panel.setObjectName("profileManagementActionPanel")
+        actions_panel.setFixedWidth(240)
+        controls_layout = QVBoxLayout(actions_panel)
+        controls_layout.setContentsMargins(14, 14, 14, 14)
+        controls_layout.setSpacing(9)
+        actions_heading = QLabel(
+            translate('profiles_manage_games_actions')
+        )
+        actions_heading.setObjectName("profileManagementSection")
+        controls_layout.addWidget(actions_heading)
+
+        self.add_game_button = QPushButton(translate('add_game'))
+        self.add_game_button.setObjectName("blue")
+        self.add_game_button.setMinimumHeight(42)
+        self.add_game_button.clicked.connect(self._add_game)
+        controls_layout.addWidget(self.add_game_button)
+
+        self.rename_game_button = QPushButton(
+            translate('profile_game_rename')
+        )
+        self.rename_game_button.clicked.connect(self._rename_game)
+        controls_layout.addWidget(self.rename_game_button)
+
+        self.game_emoji_button = QPushButton(
+            translate('profile_game_choose_emoji')
+        )
+        self.game_emoji_button.clicked.connect(self._edit_game_emoji)
+        controls_layout.addWidget(self.game_emoji_button)
+
+        self.delete_game_button = QPushButton(
+            translate('profiles_manage_delete_game')
+        )
+        self.delete_game_button.setObjectName("red")
+        self.delete_game_button.clicked.connect(self._delete_game)
+        controls_layout.addWidget(self.delete_game_button)
+
+        separator = QFrame()
+        separator.setFrameShape(QFrame.HLine)
+        separator.setObjectName("profileManagementDivider")
+        controls_layout.addWidget(separator)
+
+        move_buttons = QHBoxLayout()
+        move_buttons.setSpacing(8)
+        self.move_game_up_button = QPushButton("↑")
+        self.move_game_up_button.setObjectName("profileManagementMoveButton")
+        self.move_game_up_button.setToolTip(
+            translate('profile_game_move_up')
+        )
+        self.move_game_up_button.setAccessibleName(
+            translate('profile_game_move_up')
+        )
+        self.move_game_up_button.clicked.connect(
+            lambda: self._move_game(-1)
+        )
+        move_buttons.addWidget(self.move_game_up_button)
+        self.move_game_down_button = QPushButton("↓")
+        self.move_game_down_button.setObjectName(
+            "profileManagementMoveButton"
+        )
+        self.move_game_down_button.setToolTip(
+            translate('profile_game_move_down')
+        )
+        self.move_game_down_button.setAccessibleName(
+            translate('profile_game_move_down')
+        )
+        self.move_game_down_button.clicked.connect(
+            lambda: self._move_game(1)
+        )
+        move_buttons.addWidget(self.move_game_down_button)
+        move_buttons.addStretch()
+        controls_layout.addLayout(move_buttons)
+
+        pinned_hint = QLabel(
+            translate('profiles_manage_games_pinned')
+        )
+        pinned_hint.setObjectName("profileManagementHint")
+        pinned_hint.setWordWrap(True)
+        controls_layout.addWidget(pinned_hint)
+        controls_layout.addStretch()
+        content_layout.addWidget(actions_panel)
+        layout.addLayout(content_layout, 1)
+
         selection_layout = QHBoxLayout()
         select_all_button = QPushButton(
             translate('profiles_manage_select_all')
         )
+        select_all_button.setObjectName("blue")
         select_all_button.clicked.connect(
             lambda: self._set_all_selected(True)
         )
@@ -3112,85 +3848,347 @@ class ProfileManagementDialog(QDialog):
         )
         selection_layout.addWidget(select_all_button)
         selection_layout.addWidget(deselect_all_button)
-        layout.addLayout(selection_layout)
-
-        self.search_edit = QLineEdit()
-        self.search_edit.setPlaceholderText(
-            translate('profiles_search_placeholder')
-        )
-        self.search_edit.textChanged.connect(self._filter_profiles)
-        layout.addWidget(self.search_edit)
+        selection_layout.addStretch()
 
         self.empty_label = QLabel(translate('profiles_manage_no_profiles'))
-        self.empty_label.setAlignment(Qt.AlignCenter)
-        self.empty_label.setStyleSheet("color: #91a4ba; padding: 12px;")
-        layout.addWidget(self.empty_label)
-
         self.search_empty_label = QLabel(
             translate('profiles_search_empty')
         )
-        self.search_empty_label.setAlignment(Qt.AlignCenter)
-        self.search_empty_label.setStyleSheet(
-            "color: #91a4ba; padding: 12px;"
-        )
+        self.empty_label.setObjectName("profileManagementHint")
+        self.search_empty_label.setObjectName("profileManagementHint")
         self.search_empty_label.hide()
-        layout.addWidget(self.search_empty_label)
-
-        profile_scroll = QScrollArea()
-        profile_scroll.setWidgetResizable(True)
-        profile_scroll.setFrameShape(QFrame.NoFrame)
-        profile_list = QWidget()
-        profile_list_layout = QVBoxLayout(profile_list)
-        profile_list_layout.setContentsMargins(0, 0, 0, 0)
-        for profile in profiles:
-            checkbox = CheckmarkCheckBox(
-                f'{profile.get("icon", "✨")} {profile.get("name", "")}'
-            )
-            checkbox.stateChanged.connect(self._update_selection_state)
-            self.profile_checkboxes.append(checkbox)
-            profile_list_layout.addWidget(checkbox)
-        profile_list_layout.addStretch()
-        profile_scroll.setWidget(profile_list)
-        profile_scroll.setMinimumHeight(180)
-        layout.addWidget(profile_scroll, 1)
-
-        self.buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
-        self.delete_button = self.buttons.addButton(
+        selection_layout.addWidget(self.empty_label)
+        selection_layout.addWidget(self.search_empty_label)
+        self.delete_button = QPushButton(
             translate('profiles_manage_delete_selected').format(0),
-            QDialogButtonBox.DestructiveRole,
         )
+        self.delete_button.setObjectName("red")
         self.delete_button.clicked.connect(self._confirm_delete)
+        selection_layout.addWidget(self.delete_button)
+        layout.addLayout(selection_layout)
+
+        self.buttons = QDialogButtonBox(QDialogButtonBox.Close)
         self.buttons.rejected.connect(self.reject)
-        self.buttons.button(QDialogButtonBox.Cancel).setText(
-            translate('dialog_cancel')
+        self.buttons.button(QDialogButtonBox.Close).setText(
+            translate('dialog_close')
         )
+        self.buttons.button(QDialogButtonBox.Close).setObjectName("blue")
         layout.addWidget(self.buttons)
 
+        self._refresh_tree()
         self._update_selection_state()
+
+    def _selected_game(self):
+        item = self.profile_tree.currentItem()
+        if item is None:
+            return None
+        if item.data(0, self.ITEM_TYPE_ROLE) == "game":
+            return item.data(0, Qt.UserRole)
+        parent_item = item.parent()
+        return (
+            parent_item.data(0, Qt.UserRole)
+            if parent_item is not None
+            else None
+        )
+
+    def _refresh_tree(self, selected_game=None, expand_matches=True):
+        if selected_game is None:
+            selected_game = self._selected_game()
+        expanded_games = {
+            self.profile_tree.topLevelItem(index).data(0, Qt.UserRole):
+            self.profile_tree.topLevelItem(index).isExpanded()
+            for index in range(self.profile_tree.topLevelItemCount())
+        }
+        selected_profile_ids = {
+            id(profile)
+            for item, profile in self.profile_item_pairs
+            if item.checkState(0) == Qt.Checked
+        }
+        if self.parent_window is not None:
+            self.profiles = self.parent_window.profiles
+            games = self.parent_window.profile_game_names()
+        else:
+            games = [PROFILE_DEFAULT_GAME]
+
+        was_blocked = self.profile_tree.blockSignals(True)
+        self.profile_tree.clear()
+        self.profile_item_pairs = []
+        self.profiles_by_id = {}
+        for game in games:
+            if self.parent_window is None:
+                emoji = PROFILE_GAME_DEFAULT_EMOJI
+                display_name = self.translate('profiles_game_default')
+            else:
+                emoji = self.parent_window.profile_game_emoji(game)
+                display_name = self.parent_window.profile_game_display(game)
+            item = QTreeWidgetItem(
+                self.profile_tree,
+                [f"{emoji}  {display_name}"],
+            )
+            item.setData(0, Qt.UserRole, game)
+            item.setData(0, self.ITEM_TYPE_ROLE, "game")
+            item.setExpanded(expanded_games.get(game, False))
+            game_profiles = [
+                profile
+                for profile in self.profiles
+                if profile.get("game", PROFILE_DEFAULT_GAME) == game
+            ]
+            if not game_profiles:
+                empty_item = QTreeWidgetItem(
+                    item,
+                    [self.translate('profiles_game_empty')],
+                )
+                empty_item.setData(0, self.ITEM_TYPE_ROLE, "empty")
+                empty_item.setDisabled(True)
+            for profile in game_profiles:
+                mode = profile.get("mode", "")
+                profile_label = (
+                    f'{profile.get("icon", "✨")}  '
+                    f'{profile.get("name", "")}'
+                )
+                if mode:
+                    profile_label += f"  ·  {mode}"
+                profile_item = QTreeWidgetItem(item, [profile_label])
+                profile_item.setData(
+                    0,
+                    Qt.UserRole,
+                    id(profile),
+                )
+                profile_item.setData(
+                    0,
+                    self.ITEM_TYPE_ROLE,
+                    "profile",
+                )
+                profile_item.setFlags(
+                    profile_item.flags() | Qt.ItemIsUserCheckable
+                )
+                profile_item.setCheckState(
+                    0,
+                    Qt.Checked
+                    if id(profile) in selected_profile_ids
+                    else Qt.Unchecked,
+                )
+                self.profile_item_pairs.append((profile_item, profile))
+                self.profiles_by_id[id(profile)] = profile
+            if game == selected_game:
+                self.profile_tree.setCurrentItem(item)
+        if self.profile_tree.currentItem() is None and self.profile_tree.topLevelItemCount():
+            self.profile_tree.setCurrentItem(
+                self.profile_tree.topLevelItem(0)
+            )
+        self.profile_tree.blockSignals(was_blocked)
+        self._filter_profiles(
+            self.search_edit.text(),
+            expand_matches=expand_matches,
+        )
+        self._update_game_controls()
+
+    def _update_game_controls(self, *_):
+        game = self._selected_game()
+        games = (
+            self.parent_window.profile_game_names()
+            if self.parent_window is not None
+            else [PROFILE_DEFAULT_GAME]
+        )
+        if game not in games:
+            self.rename_game_button.setEnabled(False)
+            self.game_emoji_button.setEnabled(False)
+            self.delete_game_button.setEnabled(False)
+            self.move_game_up_button.setEnabled(False)
+            self.move_game_down_button.setEnabled(False)
+            return
+        game_index = games.index(game)
+        self.rename_game_button.setEnabled(True)
+        self.game_emoji_button.setEnabled(True)
+        self.delete_game_button.setEnabled(
+            game != PROFILE_DEFAULT_GAME
+        )
+        self.move_game_up_button.setEnabled(
+            game != PROFILE_DEFAULT_GAME and game_index > 1
+        )
+        self.move_game_down_button.setEnabled(
+            game != PROFILE_DEFAULT_GAME
+            and game_index < len(games) - 1
+        )
+
+    def _add_game(self):
+        previous_games = set(self.parent_window.profile_game_names())
+        self.parent_window.add_profile_game()
+        new_games = [
+            game
+            for game in self.parent_window.profile_game_names()
+            if game not in previous_games
+        ]
+        self._refresh_tree(
+            new_games[0] if new_games else self._selected_game()
+        )
+
+    def _rename_game(self):
+        game = self._selected_game()
+        if game is None:
+            return
+        self.parent_window.rename_profile_game(game)
+        remaining_games = self.parent_window.profile_game_names()
+        self._refresh_tree(
+            game if game in remaining_games else None
+        )
+
+    def _move_game(self, offset):
+        game = self._selected_game()
+        if game is None:
+            return
+        self.parent_window.reorder_profile_game(game, offset)
+        self._refresh_tree(game, expand_matches=False)
+
+    def _edit_game_emoji(self):
+        game = self._selected_game()
+        if game is None:
+            return
+        emoji, accepted = QInputDialog.getText(
+            self,
+            self.translate('profile_game_choose_emoji'),
+            self.translate('profile_game_emoji_prompt'),
+            QLineEdit.Normal,
+            self.parent_window.profile_game_emoji(game),
+        )
+        if accepted:
+            self._set_game_emoji(game, emoji)
+
+    def _set_game_emoji(self, game, emoji):
+        self.parent_window.set_profile_game_emoji(game, emoji)
+        self._refresh_tree(game)
+
+    def _delete_game(self):
+        game = self._selected_game()
+        if game is None or game == PROFILE_DEFAULT_GAME:
+            return
+        display_name = self.parent_window.profile_game_display(game)
+        game_profiles = [
+            profile
+            for profile in self.parent_window.profiles
+            if profile.get("game", PROFILE_DEFAULT_GAME) == game
+        ]
+
+        if game_profiles:
+            confirmation = QMessageBox(self)
+            confirmation.setIcon(QMessageBox.Icon.Warning)
+            confirmation.setWindowTitle(
+                self.translate('profiles_manage_delete_game')
+            )
+            confirmation.setText(
+                self.translate(
+                    'profiles_manage_delete_game_profiles_confirm',
+                    display_name,
+                    len(game_profiles),
+                )
+            )
+            keep_profiles_button = confirmation.addButton(
+                self.translate(
+                    'profiles_manage_delete_game_keep_profiles'
+                ),
+                QMessageBox.ButtonRole.ActionRole,
+            )
+            delete_profiles_button = confirmation.addButton(
+                self.translate(
+                    'profiles_manage_delete_game_with_profiles'
+                ),
+                QMessageBox.ButtonRole.DestructiveRole,
+            )
+            confirmation.addButton(
+                self.translate('dialog_cancel'),
+                QMessageBox.ButtonRole.RejectRole,
+            )
+            confirmation.setDefaultButton(keep_profiles_button)
+            confirmation.exec()
+            clicked_button = confirmation.clickedButton()
+            if clicked_button is keep_profiles_button:
+                delete_profiles = False
+            elif clicked_button is delete_profiles_button:
+                delete_profiles = True
+            else:
+                return
+        else:
+            answer = QMessageBox.question(
+                self,
+                self.translate('profiles_manage_delete_game'),
+                self.translate(
+                    'profiles_manage_delete_game_confirm',
+                    display_name,
+                ),
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                return
+            delete_profiles = False
+
+        if self.parent_window.delete_profile_game(
+            game,
+            delete_profiles,
+        ):
+            self._refresh_tree(PROFILE_DEFAULT_GAME)
 
     def _set_all_selected(self, selected):
-        for checkbox in self.profile_checkboxes:
-            checkbox.setChecked(selected)
+        was_blocked = self.profile_tree.blockSignals(True)
+        for item, _ in self.profile_item_pairs:
+            item.setCheckState(
+                0,
+                Qt.Checked if selected else Qt.Unchecked,
+            )
+        self.profile_tree.blockSignals(was_blocked)
         self._update_selection_state()
 
-    def _filter_profiles(self, query):
+    def _filter_profiles(self, query, expand_matches=True):
         normalized_query = query.strip().casefold()
-        visible_count = 0
-        for profile, checkbox in zip(
-            self.profiles,
-            self.profile_checkboxes,
-        ):
-            matches = normalized_query in profile.get("name", "").casefold()
-            checkbox.setVisible(matches)
-            visible_count += int(matches)
-        self.empty_label.setVisible(not self.profiles)
+        visible_games = 0
+        for game_index in range(self.profile_tree.topLevelItemCount()):
+            game_item = self.profile_tree.topLevelItem(game_index)
+            game_name = str(game_item.data(0, Qt.UserRole) or "")
+            game_matches = normalized_query in game_name.casefold()
+            visible_children = 0
+            for child_index in range(game_item.childCount()):
+                child = game_item.child(child_index)
+                profile = self.profiles_by_id.get(
+                    child.data(0, Qt.UserRole)
+                )
+                if profile is None:
+                    child_matches = game_matches
+                else:
+                    profile_text = " ".join(
+                        (
+                            str(profile.get("name", "")),
+                            str(profile.get("mode", "")),
+                        )
+                    ).casefold()
+                    child_matches = (
+                        game_matches
+                        or normalized_query in profile_text
+                    )
+                child.setHidden(
+                    bool(normalized_query) and not child_matches
+                )
+                visible_children += int(child_matches or not normalized_query)
+            game_visible = (
+                not normalized_query
+                or game_matches
+                or visible_children > 0
+            )
+            game_item.setHidden(not game_visible)
+            if game_visible:
+                visible_games += 1
+                if normalized_query and expand_matches:
+                    game_item.setExpanded(True)
+        self.empty_label.setVisible(
+            not self.profiles and not normalized_query
+        )
         self.search_empty_label.setVisible(
-            bool(normalized_query) and visible_count == 0
+            bool(normalized_query) and visible_games == 0
         )
 
     def _update_selection_state(self, *_):
         selected_count = sum(
-            checkbox.isChecked() for checkbox in self.profile_checkboxes
+            item.checkState(0) == Qt.Checked
+            for item, _ in self.profile_item_pairs
         )
         self.delete_button.setText(
             self.translate('profiles_manage_delete_selected').format(
@@ -3198,11 +4196,11 @@ class ProfileManagementDialog(QDialog):
             )
         )
         self.delete_button.setEnabled(selected_count > 0)
-        self.empty_label.setVisible(not self.profiles)
 
     def _confirm_delete(self):
         selected_count = sum(
-            checkbox.isChecked() for checkbox in self.profile_checkboxes
+            item.checkState(0) == Qt.Checked
+            for item, _ in self.profile_item_pairs
         )
         if not selected_count:
             return
@@ -3221,11 +4219,8 @@ class ProfileManagementDialog(QDialog):
     def selected_profiles(self):
         return [
             profile
-            for profile, checkbox in zip(
-                self.profiles,
-                self.profile_checkboxes,
-            )
-            if checkbox.isChecked()
+            for item, profile in self.profile_item_pairs
+            if item.checkState(0) == Qt.Checked
         ]
 
 
@@ -3388,12 +4383,84 @@ class ProfileWidget(QFrame):
     def show_menu(self):
         menu = QMenu(self)
         edit_action = QAction(self.parent.tr('edit_profile'), self)
+        copy_action = QAction(self.parent.tr('profile_copy'), self)
+        move_menu = menu.addMenu(
+            self.parent.tr('profile_move_to_game')
+        )
+        current_game = self.profile.get("game", PROFILE_DEFAULT_GAME)
+        current_game_label = (
+            f"{self.parent.profile_game_emoji(current_game)} "
+            f"{self.parent.profile_game_display(current_game)}"
+        )
+        current_game_action = move_menu.addAction(
+            self.parent.tr(
+                'profile_move_from_game',
+                current_game_label,
+            )
+        )
+        current_game_action.setEnabled(False)
+        move_menu.addSeparator()
+        for game in self.parent.profile_game_names():
+            if game == current_game:
+                continue
+            action = move_menu.addAction(
+                self.parent.tr(
+                    'profile_move_target',
+                    f"{self.parent.profile_game_emoji(game)} "
+                    f"{self.parent.profile_game_display(game)}",
+                )
+            )
+            action.setData(game)
+        move_menu.addSeparator()
+        choose_game_action = move_menu.addAction(
+            self.parent.tr('profile_move_choose_game')
+        )
+
+        group_profiles = [
+            profile
+            for profile in self.parent.profiles
+            if profile.get("game", PROFILE_DEFAULT_GAME) == current_game
+        ]
+        profile_index = next(
+            index
+            for index, profile in enumerate(group_profiles)
+            if profile is self.profile
+        )
+        move_up_action = QAction(self.parent.tr('profile_move_up'), self)
+        move_up_action.setEnabled(profile_index > 0)
+        move_up_action.triggered.connect(
+            lambda: self.parent.reorder_profile(self.profile, -1)
+        )
+        move_down_action = QAction(self.parent.tr('profile_move_down'), self)
+        move_down_action.setEnabled(profile_index < len(group_profiles) - 1)
+        move_down_action.triggered.connect(
+            lambda: self.parent.reorder_profile(self.profile, 1)
+        )
         delete_action = QAction(self.parent.tr('delete_profile'), self)
         edit_action.triggered.connect(lambda: self.edit_callback(self.profile))
+        copy_action.triggered.connect(
+            lambda: self.parent.copy_profile(self.profile)
+        )
         delete_action.triggered.connect(lambda: self.delete_callback(self.profile))
         menu.addAction(edit_action)
+        menu.addAction(copy_action)
+        menu.addAction(move_up_action)
+        menu.addAction(move_down_action)
+        menu.addSeparator()
         menu.addAction(delete_action)
-        menu.exec(QCursor.pos())
+        selected_action = menu.exec(QCursor.pos())
+        target_game = (
+            selected_action.data()
+            if selected_action is not None
+            else None
+        )
+        if target_game is not None:
+            self.parent.move_profile_to_game(
+                self.profile,
+                target_game,
+            )
+        elif selected_action is choose_game_action:
+            self.parent.choose_profile_game(self.profile)
 
 # ============================================================
 # MAIN WINDOW
@@ -3466,9 +4533,16 @@ class MainWindow(QMainWindow):
         self.standalone_scenario_actions = []
         self._mode_tutorial_dialog = None
         self._mode_tutorial_highlights = []
+        self._settings_tutorial_dialog = None
+        self._settings_tutorial_highlights = []
         self._tutorial_offer_version = None
+        self._tutorial_offer_modes = []
         self._tutorial_offer_dismissed = False
         self._tutorial_prompt_pending = True
+        self._tutorial_last_seen_app_version = APP_VERSION
+        self._tutorial_update_prompt_pending = False
+        self._tutorial_update_release_versions = []
+        self._tutorial_offer_showing = False
         self.coordinate_click_positions = []
         self.coordinate_smooth_enabled = False
         self.coordinate_move_duration = 0.3
@@ -3512,6 +4586,27 @@ class MainWindow(QMainWindow):
         self.manual_update_check_pending = False
 
         self.profiles = self.load_profiles()
+        self.active_profile_game = PROFILE_DEFAULT_GAME
+        self.profile_games = {
+            profile["game"]
+            for profile in self.profiles
+            if isinstance(profile.get("game"), str)
+        }
+        self.profile_games.add(PROFILE_DEFAULT_GAME)
+        self.profile_game_order = [PROFILE_DEFAULT_GAME] + sorted(
+            self.profile_games - {PROFILE_DEFAULT_GAME},
+            key=str.casefold,
+        )
+        self.profile_game_emojis = {}
+        if self.profile_games - {PROFILE_DEFAULT_GAME}:
+            self.active_profile_game = sorted(
+                self.profile_games - {PROFILE_DEFAULT_GAME},
+                key=str.casefold,
+            )[0]
+        self.expanded_profile_games = set()
+        self.profile_widgets = []
+        self.profile_widget_games = {}
+        self.profile_game_widgets = {}
         self.build_ui()
         self.load_settings()
         self.standalone_scenario_actions = self.load_standalone_scenario()
@@ -3570,6 +4665,7 @@ class MainWindow(QMainWindow):
             return
         self.update_check_started = True
         signals = self.update_check_signals
+        previous_tutorial_version = self._tutorial_last_seen_app_version
 
         def check():
             try:
@@ -3579,7 +4675,16 @@ class MainWindow(QMainWindow):
                 )
                 with urllib.request.urlopen(request, timeout=8) as response:
                     manifest = json.loads(response.read().decode("utf-8"))
+                validated_manifest = parse_update_manifest(
+                    manifest,
+                    "0.0.0",
+                ) or {"releases": []}
                 update = parse_update_manifest(manifest, APP_VERSION)
+                pending_tutorial_versions = tutorial_release_versions(
+                    validated_manifest,
+                    previous_tutorial_version,
+                    APP_VERSION,
+                )
                 if (
                     update is None
                     and version_key(APP_VERSION)
@@ -3589,7 +4694,14 @@ class MainWindow(QMainWindow):
                         "local_version_is_newer": True,
                         "latest_version": manifest["latest_version"],
                     }
-                signals.check_finished.emit(update)
+                signals.check_finished.emit(
+                    {
+                        "update": update,
+                        "tutorial_release_versions": (
+                            pending_tutorial_versions
+                        ),
+                    }
+                )
             except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
                 signals.check_failed.emit(str(error))
 
@@ -3604,6 +4716,29 @@ class MainWindow(QMainWindow):
         self.update_check_started = False
         manual_check = self.manual_update_check_pending
         self.manual_update_check_pending = False
+        if (
+            isinstance(update, dict)
+            and "update" in update
+            and "tutorial_release_versions" in update
+        ):
+            pending_tutorial_versions = update[
+                "tutorial_release_versions"
+            ]
+            self._tutorial_update_release_versions = list(
+                pending_tutorial_versions
+            )
+            self._tutorial_update_prompt_pending = bool(
+                pending_tutorial_versions
+            )
+            if self._tutorial_update_prompt_pending:
+                QTimer.singleShot(
+                    100,
+                    self._offer_tutorial_on_first_launch,
+                )
+            else:
+                self._tutorial_last_seen_app_version = APP_VERSION
+                self.save_settings()
+            update = update["update"]
         if update and update.get("local_version_is_newer"):
             if manual_check:
                 QMessageBox.information(
@@ -3643,6 +4778,15 @@ class MainWindow(QMainWindow):
                 self,
                 self.tr("update_error_title"),
                 self.tr("bug_report_open_error"),
+            )
+
+    @Slot()
+    def open_profiles_library(self):
+        if not QDesktopServices.openUrl(QUrl(PROFILE_LIBRARY_URL)):
+            QMessageBox.warning(
+                self,
+                self.tr("profiles_transfer_title"),
+                self.tr("profiles_library_open_error"),
             )
 
     @Slot(str)
@@ -3930,18 +5074,48 @@ class MainWindow(QMainWindow):
                 'settings_general_section': "Основное",
                 'settings_learning_section': "Интерактивное обучение",
                 'mode_tutorial_settings_description': (
-                    "Выберите один режим или пройдите обучение по всем."
+                    "Изучите режимы кликера или настройки приложения."
+                ),
+                'settings_tutorial_button': "Обучение по настройкам",
+                'settings_tutorial_title': "Обучение настройкам",
+                'settings_tutorial_step_general': "1. Язык и тема",
+                'settings_tutorial_body_general': (
+                    "Выберите язык интерфейса и тему оформления. Изменения "
+                    "применяются сразу."
+                ),
+                'settings_tutorial_step_learning': "2. Обучение",
+                'settings_tutorial_body_learning': (
+                    "Здесь доступны отдельные интерактивные уроки по режимам "
+                    "кликера и настройкам приложения."
+                ),
+                'settings_tutorial_step_updates': "3. Обновления и обратная связь",
+                'settings_tutorial_body_updates': (
+                    "Проверяйте наличие обновлений вручную и отправляйте "
+                    "сообщения об ошибках или предложения."
+                ),
+                'settings_tutorial_step_profiles': "4. Профили",
+                'settings_tutorial_body_profiles': (
+                    "Управляйте профилями и играми, импортируйте и "
+                    "экспортируйте их, а также открывайте библиотеку "
+                    "публичных профилей."
+                ),
+                'settings_tutorial_step_emergency': "5. Аварийная остановка",
+                'settings_tutorial_body_emergency': (
+                    "Назначьте отдельную клавишу для немедленной остановки. "
+                    "Она работает даже при выключенных обычных горячих "
+                    "клавишах или свёрнутом окне."
                 ),
                 'tutorial_offer_title': "Пройти обучение?",
                 'tutorial_offer_text': (
-                    "Познакомьтесь с режимами кликера в коротком "
-                    "интерактивном обучении."
+                    "Познакомьтесь с режимами кликера и настройками "
+                    "приложения в коротком интерактивном обучении."
                 ),
                 'tutorial_offer_details': (
                     "Обучение доступно в настройках через кнопку "
                     "«Показать обучение». «Пройти позже» напомнит при "
-                    "следующем запуске, а «Не показывать снова» отключит "
-                    "предложение навсегда."
+                    "следующем запуске. «Не показывать снова» отключит "
+                    "обычные предложения, но обучение из нового релиза "
+                    "может быть предложено отдельно."
                 ),
                 'tutorial_offer_start': "Пройти обучение",
                 'tutorial_offer_later': "Пройти позже",
@@ -3949,8 +5123,8 @@ class MainWindow(QMainWindow):
                 'mode_tutorial_open_button': "Показать обучение",
                 'mode_tutorial_select_title': "Выберите обучение",
                 'mode_tutorial_select_description': (
-                    "Выберите режим, который хотите изучить, или запустите "
-                    "обучение по всем режимам."
+                    "Выберите режим кликера или откройте обучение по всем "
+                    "режимам и настройкам приложения."
                 ),
                 'mode_tutorial_show_all': "Показать все режимы",
                 'mode_tutorial_title': "Обучение режимам",
@@ -4081,6 +5255,35 @@ class MainWindow(QMainWindow):
                 'profiles_transfer_title': "Профили",
                 'profiles_manage': "Управление профилями",
                 'profiles_manage_button': "Управление профилями",
+                'profiles_manage_profiles_tab': "Профили",
+                'profiles_manage_games_tab': "Игры",
+                'profiles_manage_games_heading': "Игровые группы",
+                'profiles_manage_tree_heading': "Игры и профили",
+                'profiles_manage_tree_hint': (
+                    "Разверните игру, чтобы увидеть профили. Выберите "
+                    "профиль флажком для удаления, а игру — для управления."
+                ),
+                'profiles_manage_games_hint': (
+                    "Изменения сохраняются сразу. Выберите игру, чтобы "
+                    "изменить её название, смайлик или положение в списке."
+                ),
+                'profiles_manage_games_actions': "Действия",
+                'profiles_manage_delete_game': "Удалить игру",
+                'profiles_manage_delete_game_profiles_confirm': (
+                    "В игре «{}» находится профилей: {}. Что сделать с ними?"
+                ),
+                'profiles_manage_delete_game_keep_profiles': (
+                    "Удалить игру, оставить профили в «Без игры»"
+                ),
+                'profiles_manage_delete_game_with_profiles': (
+                    "Удалить игру и профили"
+                ),
+                'profiles_manage_delete_game_confirm': (
+                    "Удалить пустую игру «{}»?"
+                ),
+                'profiles_manage_games_pinned': (
+                    "Группа «Без игры» всегда остаётся первой."
+                ),
                 'profiles_manage_select_all': "Выбрать все",
                 'profiles_manage_deselect_all': "Снять выделение",
                 'profiles_manage_delete_selected': "Удалить выбранные ({})",
@@ -4099,12 +5302,95 @@ class MainWindow(QMainWindow):
                 ),
                 'profiles_export': "Экспортировать профили",
                 'profiles_import': "Импортировать профили",
+                'profiles_library_button': "Открытая библиотека профилей",
+                'profiles_library_open_error': (
+                    "Не удалось открыть библиотеку профилей."
+                ),
+                'profiles_export_type_title': "Тип экспорта",
+                'profiles_export_type_prompt': "Что экспортировать?",
+                'profiles_export_type_all': "Все профили",
+                'profiles_export_type_games': "Игру целиком",
+                'profiles_export_type_individual': "Отдельные профили",
+                'profiles_export_games_title': "Экспорт игр",
+                'profiles_export_games_description': (
+                    "Выберите игры, которые нужно экспортировать целиком."
+                ),
+                'profiles_export_selected_title': "Экспорт отдельных профилей",
+                'profiles_export_selected_description': (
+                    "Выберите профили для экспорта."
+                ),
+                'profiles_export_game_detail': "Игра: {}",
                 'profiles_export_success': "Профили экспортированы.",
                 'profiles_export_empty': "Нет профилей для экспорта.",
                 'profiles_select_all': "Выбрать все профили",
+                'profiles_select_all_games': "Выбрать все игры",
                 'profiles_search_tooltip': "Найти профиль",
                 'profiles_search_placeholder': "Поиск профиля...",
                 'profiles_search_empty': "Профили не найдены.",
+                'profile_game': "Игра",
+                'profiles_game_default': "Без игры",
+                'profile_game_invalid': "Некорректная игра в профиле «{}»",
+                'profile_game_rename': "Переименовать игру",
+                'profile_game_choose_emoji': "Вставить смайлик",
+                'profile_game_emoji_prompt': (
+                    "Введите или вставьте любой смайлик. Оставьте поле "
+                    "пустым, чтобы вернуть стандартный."
+                ),
+                'profile_game_move_up': "Переместить игру выше",
+                'profile_game_move_down': "Переместить игру ниже",
+                'profile_game_manage_tooltip': (
+                    "Управляйте играми во вкладке «Игры» окна "
+                    "«Управление профилями»"
+                ),
+                'profile_game_rename_title': "Переименовать игру",
+                'profile_game_rename_prompt': "Название игры:",
+                'profile_game_rename_empty': "Название игры не может быть пустым.",
+                'profile_game_add_title': "Добавить игру",
+                'profile_game_add_prompt': "Название игры:",
+                'profile_game_add_empty': "Введите название игры.",
+                'profile_game_add_duplicate': "Игра «{}» уже добавлена.",
+                'profile_add_choose_game': "В какую игру добавить профиль?",
+                'profiles_game_empty': "В этой игре пока нет профилей.",
+                'profiles_import_groups_title': "Игры в импортируемом файле",
+                'profiles_import_groups_description': (
+                    "Для каждой игры выберите целевую группу из списка. "
+                    "Чтобы создать новую, выберите «+ Создать новую игру...» "
+                    "или вариант с исходным названием из файла. Нажмите "
+                    "«Продолжить» для подтверждения."
+                ),
+                'profiles_import_legacy_title': "Игры для старых профилей",
+                'profiles_import_legacy_description': (
+                    "В файле нет игровых групп. Выберите игру для всего файла "
+                    "или назначьте её каждому профилю. Новую игру можно "
+                    "создать через отдельный пункт списка."
+                ),
+                'profiles_import_legacy_mode': "Распределить профили:",
+                'profiles_import_one_game': "В одну игру для всего файла",
+                'profiles_import_game_per_profile': (
+                    "Выбрать игру для каждого профиля"
+                ),
+                'profiles_import_source_game': "Игра в файле",
+                'profiles_import_destination_game': "Импортировать в",
+                'profiles_import_continue': "Продолжить",
+                'profiles_import_create_game_option': (
+                    "+ Создать новую игру..."
+                ),
+                'profiles_import_create_source_game': (
+                    "Создать игру «{}»"
+                ),
+                'profiles_import_game_required': (
+                    "Выберите игру из списка или создайте новую через "
+                    "отдельный пункт."
+                ),
+                'profile_copy': "Копировать профиль",
+                'profile_copy_name': "{} (копия {})",
+                'profile_move_to_game': "Переместить в игру",
+                'profile_move_from_game': "Сейчас находится в: {}",
+                'profile_move_target': "Переместить в: {}",
+                'profile_move_choose_game': "Выбрать или создать игру...",
+                'profile_move_up': "Переместить выше",
+                'profile_move_down': "Переместить ниже",
+                'profile_icon_picker': "Выбрать смайлик",
                 'profiles_import_success': "Импортировано профилей: {}. Переименовано совпадающих профилей: {}.",
                 'profiles_import_empty': "В файле нет профилей для импорта.",
                 'profiles_import_confirm_many': (
@@ -4154,6 +5440,7 @@ class MainWindow(QMainWindow):
                 'status_coordinate_error': "● Ошибка клика по координатам: {}",
                 'status_hold_released': "● Кликер работает (зажатие отпущено)",
                 'profiles_save_error': "● Не удалось сохранить профили",
+                'settings_save_error': "● Не удалось сохранить настройки",
                 'mode_instant': "Мгновенное нажатие",
                 'mode_hold': "Зажатие клавиши",
                 'mode_sequence': "Последовательное нажатие",
@@ -4347,6 +5634,7 @@ class MainWindow(QMainWindow):
                 'dialog_cancel': "Отмена",
                 'profiles_title': "БЫСТРЫЕ ПРОФИЛИ",
                 'add_profile': "＋  Добавить",
+                'add_game': "＋ Игра",
                 'profile_add_title': "Новый профиль",
                 'profile_add_question': (
                     "Скопировать текущие настройки в новый профиль?"
@@ -4384,7 +5672,35 @@ class MainWindow(QMainWindow):
                 'settings_general_section': "General",
                 'settings_learning_section': "Interactive tutorials",
                 'mode_tutorial_settings_description': (
-                    "Choose one mode or take the tutorial for all modes."
+                    "Explore the clicker modes or the app settings."
+                ),
+                'settings_tutorial_button': "Settings tutorial",
+                'settings_tutorial_title': "Settings tutorial",
+                'settings_tutorial_step_general': "1. Language and theme",
+                'settings_tutorial_body_general': (
+                    "Choose the interface language and appearance theme. "
+                    "Changes apply immediately."
+                ),
+                'settings_tutorial_step_learning': "2. Tutorials",
+                'settings_tutorial_body_learning': (
+                    "Open separate interactive tutorials for the clicker "
+                    "modes and the application settings."
+                ),
+                'settings_tutorial_step_updates': "3. Updates and feedback",
+                'settings_tutorial_body_updates': (
+                    "Check for updates manually and send bug reports or "
+                    "suggestions."
+                ),
+                'settings_tutorial_step_profiles': "4. Profiles",
+                'settings_tutorial_body_profiles': (
+                    "Manage profiles and games, import and export them, and "
+                    "open the public profile library."
+                ),
+                'settings_tutorial_step_emergency': "5. Emergency stop",
+                'settings_tutorial_body_emergency': (
+                    "Assign a dedicated key to stop immediately. It works "
+                    "even when regular hotkeys are disabled or the window "
+                    "is minimized."
                 ),
                 'tutorial_offer_title': "Would you like a tutorial?",
                 'tutorial_offer_text': (
@@ -4393,8 +5709,9 @@ class MainWindow(QMainWindow):
                 'tutorial_offer_details': (
                     "You can open the tutorial later from Settings using "
                     "“Show tutorial”. “Later” will remind you next time you "
-                    "launch the app; “Don't show again” permanently dismisses "
-                    "this offer."
+                    "launch the app. “Don't show again” dismisses ordinary "
+                    "offers, but a tutorial explicitly enabled by a future "
+                    "release may still be offered."
                 ),
                 'tutorial_offer_start': "Start tutorial",
                 'tutorial_offer_later': "Later",
@@ -4402,7 +5719,8 @@ class MainWindow(QMainWindow):
                 'mode_tutorial_open_button': "Show tutorial",
                 'mode_tutorial_select_title': "Choose a tutorial",
                 'mode_tutorial_select_description': (
-                    "Choose a mode to learn or start the tutorial for all modes."
+                    "Choose a clicker mode or open tutorials for all modes "
+                    "and the application settings."
                 ),
                 'mode_tutorial_show_all': "Show all modes",
                 'mode_tutorial_title': "Mode tutorials",
@@ -4529,6 +5847,35 @@ class MainWindow(QMainWindow):
                 'profiles_transfer_title': "Profiles",
                 'profiles_manage': "Manage profiles",
                 'profiles_manage_button': "Manage profiles",
+                'profiles_manage_profiles_tab': "Profiles",
+                'profiles_manage_games_tab': "Games",
+                'profiles_manage_games_heading': "Game groups",
+                'profiles_manage_tree_heading': "Games and profiles",
+                'profiles_manage_tree_hint': (
+                    "Expand a game to see its profiles. Check profiles to "
+                    "delete them, or select a game to manage it."
+                ),
+                'profiles_manage_games_hint': (
+                    "Changes are saved immediately. Select a game to change "
+                    "its name, emoji, or position in the list."
+                ),
+                'profiles_manage_games_actions': "Actions",
+                'profiles_manage_delete_game': "Delete game",
+                'profiles_manage_delete_game_profiles_confirm': (
+                    "“{}” contains {} profiles. What should happen to them?"
+                ),
+                'profiles_manage_delete_game_keep_profiles': (
+                    "Delete game, keep profiles in “No game”"
+                ),
+                'profiles_manage_delete_game_with_profiles': (
+                    "Delete game and profiles"
+                ),
+                'profiles_manage_delete_game_confirm': (
+                    "Delete the empty game “{}”?"
+                ),
+                'profiles_manage_games_pinned': (
+                    "The “No game” group always stays first."
+                ),
                 'profiles_manage_select_all': "Select all",
                 'profiles_manage_deselect_all': "Clear selection",
                 'profiles_manage_delete_selected': "Delete selected ({})",
@@ -4547,12 +5894,93 @@ class MainWindow(QMainWindow):
                 ),
                 'profiles_export': "Export profiles",
                 'profiles_import': "Import profiles",
+                'profiles_library_button': "Public profile library",
+                'profiles_library_open_error': (
+                    "Could not open the public profile library."
+                ),
+                'profiles_export_type_title': "Export type",
+                'profiles_export_type_prompt': "What would you like to export?",
+                'profiles_export_type_all': "All profiles",
+                'profiles_export_type_games': "Whole game(s)",
+                'profiles_export_type_individual': "Individual profiles",
+                'profiles_export_games_title': "Export games",
+                'profiles_export_games_description': (
+                    "Select the game groups to export in full."
+                ),
+                'profiles_export_selected_title': "Export individual profiles",
+                'profiles_export_selected_description': (
+                    "Select the profiles to export."
+                ),
+                'profiles_export_game_detail': "Game: {}",
                 'profiles_export_success': "Profiles exported.",
                 'profiles_export_empty': "There are no profiles to export.",
                 'profiles_select_all': "Select all profiles",
+                'profiles_select_all_games': "Select all games",
                 'profiles_search_tooltip': "Search profiles",
                 'profiles_search_placeholder': "Search profiles...",
                 'profiles_search_empty': "No profiles found.",
+                'profile_game': "Game",
+                'profiles_game_default': "No game",
+                'profile_game_invalid': "Invalid game in profile \"{}\"",
+                'profile_game_rename': "Rename game",
+                'profile_game_choose_emoji': "Enter emoji",
+                'profile_game_emoji_prompt': (
+                    "Type or paste any emoji. Leave the field empty to "
+                    "restore the default."
+                ),
+                'profile_game_move_up': "Move game up",
+                'profile_game_move_down': "Move game down",
+                'profile_game_manage_tooltip': (
+                    "Manage games in the Games tab of Manage profiles"
+                ),
+                'profile_game_rename_title': "Rename game",
+                'profile_game_rename_prompt': "Game name:",
+                'profile_game_rename_empty': "Game name cannot be empty.",
+                'profile_game_add_title': "Add game",
+                'profile_game_add_prompt': "Game name:",
+                'profile_game_add_empty': "Enter a game name.",
+                'profile_game_add_duplicate': "The game \"{}\" has already been added.",
+                'profile_add_choose_game': "Which game should this profile be added to?",
+                'profiles_game_empty': "There are no profiles in this game yet.",
+                'profiles_import_groups_title': "Games in the import file",
+                'profiles_import_groups_description': (
+                    "Choose a destination group from the list for each game. "
+                    "To create one, select “+ Create a new game...” or the "
+                    "option using the source game's name. Click Continue to confirm."
+                ),
+                'profiles_import_legacy_title': "Games for older profiles",
+                'profiles_import_legacy_description': (
+                    "This file has no game groups. Choose a game for the "
+                    "whole file or assign one to each profile. Create a new "
+                    "game using the separate list option."
+                ),
+                'profiles_import_legacy_mode': "Assign profiles:",
+                'profiles_import_one_game': "One game for the whole file",
+                'profiles_import_game_per_profile': (
+                    "Choose a game for each profile"
+                ),
+                'profiles_import_source_game': "Game in file",
+                'profiles_import_destination_game': "Import into",
+                'profiles_import_continue': "Continue",
+                'profiles_import_create_game_option': (
+                    "+ Create a new game..."
+                ),
+                'profiles_import_create_source_game': (
+                    "Create game \"{}\""
+                ),
+                'profiles_import_game_required': (
+                    "Choose a game from the list or create one using the "
+                    "separate option."
+                ),
+                'profile_copy': "Copy profile",
+                'profile_copy_name': "{} (copy {})",
+                'profile_move_to_game': "Move to game",
+                'profile_move_from_game': "Currently in: {}",
+                'profile_move_target': "Move to: {}",
+                'profile_move_choose_game': "Choose or create a game...",
+                'profile_move_up': "Move up",
+                'profile_move_down': "Move down",
+                'profile_icon_picker': "Choose an emoji",
                 'profiles_import_success': "Imported profiles: {}. Renamed profiles with duplicate names: {}.",
                 'profiles_import_empty': "There are no profiles to import.",
                 'profiles_import_confirm_many': (
@@ -4602,6 +6030,7 @@ class MainWindow(QMainWindow):
                 'status_coordinate_error': "● Coordinate click failed: {}",
                 'status_hold_released': "● Clicker running (hold released)",
                 'profiles_save_error': "● Failed to save profiles",
+                'settings_save_error': "● Failed to save settings",
                 'mode_instant': "Instant press",
                 'mode_hold': "Hold key",
                 'mode_sequence': "Sequence press",
@@ -4790,6 +6219,7 @@ class MainWindow(QMainWindow):
                 'dialog_cancel': "Cancel",
                 'profiles_title': "QUICK PROFILES",
                 'add_profile': "＋  Add",
+                'add_game': "＋ Game",
                 'profile_add_title': "New profile",
                 'profile_add_question': (
                     "Copy the current settings to the new profile?"
@@ -4850,6 +6280,9 @@ class MainWindow(QMainWindow):
         self.mode_tutorial_button.setText(
             self.tr("mode_tutorial_open_button")
         )
+        self.settings_tutorial_button.setText(
+            self.tr("settings_tutorial_button")
+        )
         self.settings_updates_title_label.setText(
             self.tr('settings_updates_section')
         )
@@ -4882,6 +6315,9 @@ class MainWindow(QMainWindow):
         )
         self.profiles_export_button.setText(self.tr('profiles_export'))
         self.profiles_import_button.setText(self.tr('profiles_import'))
+        self.profiles_library_button.setText(
+            self.tr('profiles_library_button')
+        )
         self.settings_close_button.setText(self.tr('dialog_close'))
         self.settings_button.setToolTip(self.tr('settings_button_tooltip'))
         self.settings_button.setAccessibleName(self.tr('settings_title'))
@@ -4974,6 +6410,9 @@ class MainWindow(QMainWindow):
         self.update_random_interval_ui()
         self.profiles_title_label.setText(self.tr('profiles_title'))
         self.add_profile_btn.setText(self.tr('add_profile'))
+        self.add_profile_game_btn.setText(
+            self.tr('profile_game_add_title')
+        )
         self.profiles_search_button.setToolTip(
             self.tr('profiles_search_tooltip')
         )
@@ -5352,6 +6791,13 @@ class MainWindow(QMainWindow):
             self.MODE_SCENARIO,
         ]
 
+    def _remember_tutorial_modes(self, modes):
+        self._tutorial_offer_modes = list(dict.fromkeys(modes))
+        self._tutorial_prompt_pending = (
+            not self._tutorial_offer_dismissed
+            and bool(set(self.available_modes()) - set(self._tutorial_offer_modes))
+        )
+
     def open_mode_tutorial_from_settings(self):
         self.settings_dialog.accept()
         QTimer.singleShot(0, self.select_mode_tutorial)
@@ -5360,14 +6806,55 @@ class MainWindow(QMainWindow):
         selection_dialog = ModeTutorialSelectionDialog(self)
         if selection_dialog.exec() != QDialog.Accepted:
             return False
+        if selection_dialog.settings_tutorial_selected:
+            self.show_settings_tutorial()
+            return True
         self.show_mode_tutorial(selection_dialog.selected_modes)
-        self._tutorial_offer_version = APP_VERSION
+        self._remember_tutorial_modes(self.available_modes())
         self._tutorial_prompt_pending = False
         self.save_settings()
         return True
 
+    def _mark_tutorial_update_seen(self):
+        if not self._tutorial_update_prompt_pending:
+            return
+        self._tutorial_last_seen_app_version = APP_VERSION
+        self._tutorial_update_prompt_pending = False
+        self._tutorial_update_release_versions = []
+
+    def show_settings_tutorial(self):
+        if not self.settings_dialog.isVisible():
+            self.settings_dialog.show()
+        if self._settings_tutorial_dialog is not None:
+            self._settings_tutorial_dialog.close()
+        self.settings_scroll.ensureWidgetVisible(
+            self.settings_tutorial_button,
+            16,
+            16,
+        )
+        dialog = SettingsTutorialWizard(self)
+        self._settings_tutorial_dialog = dialog
+        dialog.finished.connect(
+            lambda _result, wizard=dialog:
+            self._finish_settings_tutorial(wizard)
+        )
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
+
+    def _finish_settings_tutorial(self, dialog):
+        self.clear_settings_tutorial_highlights()
+        if self._settings_tutorial_dialog is dialog:
+            self._settings_tutorial_dialog = None
+            dialog.deleteLater()
+
     def _offer_tutorial_on_first_launch(self):
-        if not self._tutorial_prompt_pending or not self.isVisible():
+        if self._tutorial_offer_showing:
+            return
+        if not (
+            self._tutorial_prompt_pending
+            or self._tutorial_update_prompt_pending
+        ) or not self.isVisible():
             return
         if (
             self.update_check_started
@@ -5412,19 +6899,28 @@ class MainWindow(QMainWindow):
             lambda checked=False: remember_action("dismiss")
         )
         dialog.setDefaultButton(start_button)
-        dialog.exec()
+        self._tutorial_offer_showing = True
+        try:
+            dialog.exec()
+        finally:
+            self._tutorial_offer_showing = False
 
         if selected_action == "start":
-            self._tutorial_offer_version = APP_VERSION
+            self._remember_tutorial_modes(self.available_modes())
             self._tutorial_prompt_pending = False
+            self._mark_tutorial_update_seen()
             self.save_settings()
             self.select_mode_tutorial()
         elif selected_action == "dismiss":
-            self._tutorial_offer_version = APP_VERSION
+            self._remember_tutorial_modes(self.available_modes())
             self._tutorial_offer_dismissed = True
             self._tutorial_prompt_pending = False
+            self._mark_tutorial_update_seen()
             self.save_settings()
         else:
+            if self._tutorial_prompt_pending:
+                self._tutorial_offer_version = None
+                self._tutorial_offer_modes = []
             self.save_settings()
 
     def show_mode_tutorial(self, modes):
@@ -5480,6 +6976,37 @@ class MainWindow(QMainWindow):
             highlight.deleteLater()
         self._mode_tutorial_highlights.clear()
 
+    def highlight_settings_tutorial_targets(self, targets):
+        self.clear_settings_tutorial_highlights()
+        if targets:
+            self.settings_scroll.ensureWidgetVisible(targets[0], 16, 16)
+        for target in targets:
+            if not target.isVisible():
+                continue
+            position = target.mapTo(self.settings_dialog, QPoint(0, 0))
+            highlight = QFrame(self.settings_dialog)
+            highlight.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+            highlight.setObjectName("settingsTutorialHighlight")
+            highlight.setStyleSheet(
+                "QFrame { background: transparent; border: 3px solid "
+                "#ffd35c; border-radius: 8px; }"
+            )
+            highlight.setGeometry(
+                position.x() - 4,
+                position.y() - 4,
+                target.width() + 8,
+                target.height() + 8,
+            )
+            highlight.show()
+            highlight.raise_()
+            self._settings_tutorial_highlights.append(highlight)
+
+    def clear_settings_tutorial_highlights(self):
+        for highlight in self._settings_tutorial_highlights:
+            highlight.hide()
+            highlight.deleteLater()
+        self._settings_tutorial_highlights.clear()
+
     def manage_profiles(self):
         dialog = ProfileManagementDialog(
             self.profiles,
@@ -5518,17 +7045,90 @@ class MainWindow(QMainWindow):
             )
             return
 
-        selection_dialog = ProfileSelectionDialog(
-            self.profiles,
-            self.tr,
+        export_types = [
+            ("all", self.tr("profiles_export_type_all")),
+            ("games", self.tr("profiles_export_type_games")),
+            ("individual", self.tr("profiles_export_type_individual")),
+        ]
+        selected_label, accepted = QInputDialog.getItem(
             self,
+            self.tr("profiles_export_type_title"),
+            self.tr("profiles_export_type_prompt"),
+            [label for _, label in export_types],
+            0,
+            False,
         )
-        self.apply_theme()
-        if selection_dialog.exec() != QDialog.Accepted:
+        if not accepted:
             return
-        selected_profiles = selection_dialog.selected_profiles()
+
+        export_type = next(
+            key for key, label in export_types if label == selected_label
+        )
+        if export_type == "all":
+            selected_profiles = list(self.profiles)
+        elif export_type == "games":
+            game_names = [
+                game
+                for game in self.profile_game_names()
+                if any(
+                    profile.get("game", PROFILE_DEFAULT_GAME) == game
+                    for profile in self.profiles
+                )
+            ]
+            game_options = [
+                {
+                    "icon": "🎮",
+                    "name": self.profile_game_display(game),
+                    "game": game,
+                }
+                for game in game_names
+            ]
+            selection_dialog = ProfileSelectionDialog(
+                game_options,
+                self.tr,
+                self,
+                title_key='profiles_export_games_title',
+                description=self.tr(
+                    'profiles_export_games_description'
+                ),
+                select_all_key='profiles_select_all_games',
+            )
+            self.apply_theme()
+            if selection_dialog.exec() != QDialog.Accepted:
+                return
+            selected_games = {
+                game["game"]
+                for game in selection_dialog.selected_profiles()
+            }
+            selected_profiles = [
+                profile
+                for profile in self.profiles
+                if profile.get("game", PROFILE_DEFAULT_GAME)
+                in selected_games
+            ]
+        else:
+            selection_dialog = ProfileSelectionDialog(
+                self.profiles,
+                self.tr,
+                self,
+                title_key='profiles_export_selected_title',
+                description=self.tr(
+                    'profiles_export_selected_description'
+                ),
+                profile_details=lambda profile: self.tr(
+                    'profiles_export_game_detail',
+                    self.profile_game_display(
+                        profile.get("game", PROFILE_DEFAULT_GAME)
+                    ),
+                ),
+            )
+            self.apply_theme()
+            if selection_dialog.exec() != QDialog.Accepted:
+                return
+            selected_profiles = selection_dialog.selected_profiles()
         if not selected_profiles:
             return
+
         timestamp = datetime.now().strftime("%d%m%y%H%M")
         filename = f"clicker-profiles-{timestamp}.json"
         self._export_profiles(selected_profiles, filename)
@@ -5577,14 +7177,18 @@ class MainWindow(QMainWindow):
 
         name = profile.get("name")
         icon = profile.get("icon", "✨")
+        game = profile.get("game", PROFILE_DEFAULT_GAME)
         mode = profile.get("mode")
         key = profile.get("key")
         if not isinstance(name, str) or not name.strip():
             raise ValueError(self.tr('profile_name_required'))
         if not isinstance(icon, str):
             raise ValueError(self.tr('profile_icon_invalid', name))
+        if not isinstance(game, str):
+            raise ValueError(self.tr('profile_game_invalid', name))
         if not isinstance(key, str) or not key.strip():
             raise ValueError(self.tr('profile_key_required', name))
+        game = game.strip() or PROFILE_DEFAULT_GAME
 
         supported_modes = {
             self.MODE_INSTANT,
@@ -5951,6 +7555,7 @@ class MainWindow(QMainWindow):
         return {
             "icon": icon,
             "name": name.strip(),
+            "game": game,
             "mode": mode,
             "min": minimum,
             "max": maximum,
@@ -6056,6 +7661,10 @@ class MainWindow(QMainWindow):
                 imported_profiles = payload
             if not isinstance(imported_profiles, list):
                 raise ValueError(self.tr('profile_file_list_invalid'))
+            grouped_import = any(
+                isinstance(profile, dict) and "game" in profile
+                for profile in imported_profiles
+            )
             profiles_to_import = [
                 self._validate_imported_profile(profile)
                 for profile in imported_profiles
@@ -6086,6 +7695,42 @@ class MainWindow(QMainWindow):
             profiles_to_import = selection_dialog.selected_profiles()
             if not profiles_to_import:
                 return
+
+        if not profiles_to_import:
+            QMessageBox.information(
+                self,
+                self.tr('profiles_transfer_title'),
+                self.tr('profiles_import_empty'),
+            )
+            return
+
+        assignment_dialog = ProfileGameAssignmentDialog(
+            profiles_to_import,
+            self.profile_game_names(),
+            self.tr,
+            self.profile_game_display,
+            grouped_import,
+            self.active_profile_game,
+            self,
+        )
+        self.apply_theme()
+        if assignment_dialog.exec() != QDialog.Accepted:
+            return
+        for profile, target_game in zip(
+            profiles_to_import,
+            assignment_dialog.profile_game_targets,
+        ):
+            if target_game == self.tr('profiles_game_default'):
+                target_game = PROFILE_DEFAULT_GAME
+            target_game = next(
+                (
+                    game
+                    for game in self.profile_game_names()
+                    if game.casefold() == target_game.casefold()
+                ),
+                target_game,
+            )
+            profile["game"] = target_game
 
         existing_names = {
             profile.get("name", "").strip().casefold()
@@ -6125,6 +7770,10 @@ class MainWindow(QMainWindow):
                 )
                 return
             self.profiles = updated_profiles
+            self.profile_games.update(
+                profile["game"] for profile in profiles_to_import
+            )
+            self.save_settings()
             self.refresh_profiles()
 
         if added:
@@ -6216,6 +7865,13 @@ class MainWindow(QMainWindow):
             self.open_mode_tutorial_from_settings
         )
         learning_section.addWidget(self.mode_tutorial_button)
+        self.settings_tutorial_button = QPushButton(
+            self.tr("settings_tutorial_button")
+        )
+        self.settings_tutorial_button.clicked.connect(
+            self.show_settings_tutorial
+        )
+        learning_section.addWidget(self.settings_tutorial_button)
 
         emergency_section = add_section(
             left_column,
@@ -6272,6 +7928,13 @@ class MainWindow(QMainWindow):
         profile_transfer_layout.addWidget(self.profiles_export_button)
         profile_transfer_layout.addWidget(self.profiles_import_button)
         profile_section.addLayout(profile_transfer_layout)
+        self.profiles_library_button = QPushButton(
+            self.tr('profiles_library_button')
+        )
+        self.profiles_library_button.clicked.connect(
+            self.open_profiles_library
+        )
+        profile_section.addWidget(self.profiles_library_button)
 
         updates_section = add_section(
             right_column,
@@ -6795,9 +8458,14 @@ class MainWindow(QMainWindow):
         self.add_profile_btn = QPushButton(self.tr('add_profile'))
         self.add_profile_btn.setObjectName("blue")
         self.add_profile_btn.clicked.connect(self.add_profile)
+        self.add_profile_game_btn = QPushButton(
+            self.tr('profile_game_add_title')
+        )
+        self.add_profile_game_btn.clicked.connect(self.add_profile_game)
         header.addWidget(self.profiles_title_label)
         header.addWidget(self.profiles_search_button)
         header.addStretch()
+        header.addWidget(self.add_profile_game_btn)
         header.addWidget(self.add_profile_btn)
         layout.addLayout(header)
 
@@ -8095,6 +9763,7 @@ class MainWindow(QMainWindow):
             )
         self._refresh_main_scenario_summary()
         self.update_mode_ui()
+        self.save_settings()
 
     def update_mode_ui(self):
         is_seq_or_combo = self.current_mode in (self.MODE_SEQUENCE, self.MODE_COMBO)
@@ -8310,27 +9979,438 @@ class MainWindow(QMainWindow):
     # ==========================================================
     # ПРОФИЛИ И СОХРАНЕНИЯ
     # ==========================================================
+    def profile_game_names(self):
+        games = set(self.profile_games)
+        games.update({
+            profile.get("game", PROFILE_DEFAULT_GAME)
+            for profile in self.profiles
+            if isinstance(profile.get("game", PROFILE_DEFAULT_GAME), str)
+        })
+        games.add(PROFILE_DEFAULT_GAME)
+        ordered_games = []
+        seen_games = {PROFILE_DEFAULT_GAME}
+        for game in self.profile_game_order:
+            if game in games and game not in seen_games:
+                ordered_games.append(game)
+                seen_games.add(game)
+        ordered_games.extend(
+            sorted(games - seen_games, key=str.casefold)
+        )
+        self.profile_game_order = [PROFILE_DEFAULT_GAME] + ordered_games
+        return list(self.profile_game_order)
+
+    def profile_game_display(self, game):
+        if game == PROFILE_DEFAULT_GAME:
+            return self.tr("profiles_game_default")
+        return game
+
+    def profile_game_emoji(self, game):
+        return self.profile_game_emojis.get(
+            game,
+            PROFILE_GAME_DEFAULT_EMOJI,
+        )
+
     def refresh_profiles(self):
         while self.profile_container.count():
             item = self.profile_container.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
         self.profile_widgets = []
+        self.profile_widget_games = {}
+        self.profile_game_widgets = {}
         has_profiles = bool(self.profiles)
-        self.profiles_empty_widget.setVisible(not has_profiles)
-        self.profile_scroll.setVisible(has_profiles)
         self.profiles_search_button.setVisible(has_profiles)
         if not has_profiles:
             self.profiles_search_edit.clear()
             self.profiles_search_edit.hide()
             self.profiles_search_empty_label.hide()
-        for p in self.profiles:
-            widget = ProfileWidget(p, self.apply_profile, self.edit_profile, self.delete_profile, parent=self)
-            self.profile_widgets.append(widget)
-            self.profile_container.addWidget(widget)
+
+        grouped_profiles = {}
+        for profile in self.profiles:
+            game = profile.get("game", PROFILE_DEFAULT_GAME)
+            if not isinstance(game, str) or not game.strip():
+                game = PROFILE_DEFAULT_GAME
+            if profile.get("game") != game:
+                profile["game"] = game
+            grouped_profiles.setdefault(game, []).append(profile)
+        self.profile_games.update(grouped_profiles)
+        for game in self.profile_games:
+            if game != PROFILE_DEFAULT_GAME or game in grouped_profiles:
+                grouped_profiles.setdefault(game, [])
+        self.profiles_empty_widget.setVisible(not grouped_profiles)
+        self.profile_scroll.setVisible(bool(grouped_profiles))
+
+        for game in self.profile_game_names():
+            if game not in grouped_profiles:
+                continue
+            game_profiles = grouped_profiles[game]
+            group_widget = QWidget()
+            group_layout = QVBoxLayout(group_widget)
+            group_layout.setContentsMargins(0, 0, 0, 0)
+            group_layout.setSpacing(6)
+
+            header = QPushButton()
+            header.setObjectName("blue")
+            header.setCheckable(True)
+            header.setChecked(game in self.expanded_profile_games)
+            header.setToolTip(
+                self.tr("profile_game_manage_tooltip")
+            )
+            header.toggled.connect(
+                lambda checked, selected=game:
+                self.toggle_profile_game(selected, checked)
+            )
+            header.setText(
+                self.profile_game_heading_text(game, header.isChecked())
+            )
+
+            group_contents = QWidget()
+            contents_layout = QVBoxLayout(group_contents)
+            contents_layout.setContentsMargins(10, 4, 0, 0)
+            contents_layout.setSpacing(8)
+            widgets = []
+            if not game_profiles:
+                empty_label = QLabel(self.tr("profiles_game_empty"))
+                empty_label.setStyleSheet("color: #91a4ba; padding: 8px;")
+                contents_layout.addWidget(empty_label)
+            for profile in game_profiles:
+                widget = ProfileWidget(
+                    profile,
+                    self.apply_profile,
+                    self.edit_profile,
+                    self.delete_profile,
+                    parent=self,
+                )
+                widgets.append(widget)
+                self.profile_widgets.append(widget)
+                self.profile_widget_games[widget] = game
+                contents_layout.addWidget(widget)
+            group_contents.setVisible(header.isChecked())
+            group_layout.addWidget(header)
+            group_layout.addWidget(group_contents)
+            self.profile_container.addWidget(group_widget)
+            self.profile_game_widgets[game] = {
+                "header": header,
+                "contents": group_contents,
+                "profiles": game_profiles,
+                "widgets": widgets,
+            }
         self.profile_container.addStretch()
         self.filter_profiles(self.profiles_search_edit.text())
         self.apply_theme()
+
+    def toggle_profile_game(self, game, expanded):
+        if expanded:
+            self.expanded_profile_games.add(game)
+            self.active_profile_game = game
+        else:
+            self.expanded_profile_games.discard(game)
+        group = self.profile_game_widgets.get(game)
+        if group is None:
+            return
+        group["contents"].setVisible(expanded)
+        group["header"].setText(
+            self.profile_game_heading_text(game, expanded)
+        )
+        self.save_settings()
+
+    def profile_game_heading_text(self, game, expanded):
+        arrow = "⌄" if expanded else ">"
+        return (
+            f"{arrow}  {self.profile_game_emoji(game)} "
+            f"{self.profile_game_display(game)}"
+        )
+
+    def set_profile_game_emoji(self, game, emoji):
+        emoji = emoji.strip()
+        if emoji:
+            self.profile_game_emojis[game] = emoji
+        else:
+            self.profile_game_emojis.pop(game, None)
+        self.save_settings()
+        self.refresh_profiles()
+
+    def rename_profile_game(self, game):
+        name, accepted = QInputDialog.getText(
+            self,
+            self.tr("profile_game_rename_title"),
+            self.tr("profile_game_rename_prompt"),
+            QLineEdit.Normal,
+            self.profile_game_display(game),
+        )
+        if not accepted:
+            return
+        name = name.strip()
+        if not name:
+            QMessageBox.warning(
+                self,
+                self.tr("profile_game_rename_title"),
+                self.tr("profile_game_rename_empty"),
+            )
+            return
+        if name == self.tr("profiles_game_default"):
+            name = PROFILE_DEFAULT_GAME
+        ordered_games = self.profile_game_names()
+        if game in ordered_games:
+            if name == PROFILE_DEFAULT_GAME and game != PROFILE_DEFAULT_GAME:
+                ordered_games.remove(game)
+            elif name in ordered_games and name != game:
+                ordered_games.remove(game)
+            elif game != PROFILE_DEFAULT_GAME:
+                ordered_games[ordered_games.index(game)] = name
+            elif name != PROFILE_DEFAULT_GAME:
+                ordered_games.insert(1, name)
+        if game != name:
+            game_emoji = self.profile_game_emojis.pop(game, None)
+            if (
+                game_emoji is not None
+                and name not in self.profile_game_emojis
+            ):
+                self.profile_game_emojis[name] = game_emoji
+        for profile in self.profiles:
+            if profile.get("game", PROFILE_DEFAULT_GAME) == game:
+                profile["game"] = name
+        self.expanded_profile_games.discard(game)
+        self.expanded_profile_games.add(name)
+        if self.active_profile_game == game:
+            self.active_profile_game = name
+        self.profile_games.discard(game)
+        self.profile_games.add(name)
+        self.profile_game_order = ordered_games
+        self.save_settings()
+        self.save_profiles()
+        self.refresh_profiles()
+
+    def reorder_profile_game(self, game, offset):
+        games = self.profile_game_names()
+        if game == PROFILE_DEFAULT_GAME or game not in games:
+            return
+        source_index = games.index(game)
+        target_index = source_index + offset
+        if target_index < 1 or target_index >= len(games):
+            return
+        games[source_index], games[target_index] = (
+            games[target_index],
+            games[source_index],
+        )
+        self.profile_game_order = games
+        self.save_settings()
+        self.refresh_profiles()
+
+    def delete_profile_game(self, game, delete_profiles):
+        if game == PROFILE_DEFAULT_GAME or game not in self.profile_game_names():
+            return False
+        profiles_in_game = [
+            profile
+            for profile in self.profiles
+            if profile.get("game", PROFILE_DEFAULT_GAME) == game
+        ]
+        profiles_in_game_ids = {id(profile) for profile in profiles_in_game}
+        if delete_profiles:
+            profiles_to_save = [
+                profile
+                for profile in self.profiles
+                if profile.get("game", PROFILE_DEFAULT_GAME) != game
+            ]
+        else:
+            profiles_to_save = [
+                (
+                    {**profile, "game": PROFILE_DEFAULT_GAME}
+                    if id(profile) in profiles_in_game_ids
+                    else profile
+                )
+                for profile in self.profiles
+            ]
+        if not self._write_profiles(profiles_to_save):
+            QMessageBox.warning(
+                self,
+                self.tr("profiles_manage"),
+                self.tr("profiles_manage_save_error"),
+            )
+            return False
+
+        if delete_profiles:
+            self.profiles = profiles_to_save
+        else:
+            for profile in profiles_in_game:
+                profile["game"] = PROFILE_DEFAULT_GAME
+        self.profile_games.discard(game)
+        self.profile_game_order = [
+            ordered_game
+            for ordered_game in self.profile_game_order
+            if ordered_game != game
+        ]
+        self.profile_game_emojis.pop(game, None)
+        self.expanded_profile_games.discard(game)
+        if self.active_profile_game == game:
+            self.active_profile_game = PROFILE_DEFAULT_GAME
+        self.save_settings()
+        self.refresh_profiles()
+        return True
+
+    def add_profile_game(self):
+        name, accepted = QInputDialog.getText(
+            self,
+            self.tr("profile_game_add_title"),
+            self.tr("profile_game_add_prompt"),
+        )
+        if not accepted:
+            return
+        name = name.strip()
+        if not name:
+            QMessageBox.warning(
+                self,
+                self.tr("profile_game_add_title"),
+                self.tr("profile_game_add_empty"),
+            )
+            return
+        if name == self.tr("profiles_game_default"):
+            name = PROFILE_DEFAULT_GAME
+        duplicate = next(
+            (
+                game
+                for game in self.profile_game_names()
+                if game.casefold() == name.casefold()
+            ),
+            None,
+        )
+        if duplicate is not None:
+            QMessageBox.warning(
+                self,
+                self.tr("profile_game_add_title"),
+                self.tr(
+                    "profile_game_add_duplicate",
+                    self.profile_game_display(duplicate),
+                ),
+            )
+            return
+        self.profile_games.add(name)
+        self.active_profile_game = name
+        self.expanded_profile_games.add(name)
+        self.save_settings()
+        self.refresh_profiles()
+
+    def choose_profile_game(self, profile):
+        current_game = profile.get("game", PROFILE_DEFAULT_GAME)
+        game, accepted = QInputDialog.getText(
+            self,
+            self.tr("profile_move_to_game"),
+            self.tr("profile_game"),
+            QLineEdit.Normal,
+            self.profile_game_display(current_game),
+        )
+        if accepted and game.strip():
+            game = game.strip()
+            if game == self.tr("profiles_game_default"):
+                game = PROFILE_DEFAULT_GAME
+            self.move_profile_to_game(profile, game)
+
+    def move_profile_to_game(self, profile, game):
+        game = game.strip() or PROFILE_DEFAULT_GAME
+        if game == self.tr("profiles_game_default"):
+            game = PROFILE_DEFAULT_GAME
+        game = next(
+            (
+                existing
+                for existing in self.profile_game_names()
+                if existing.casefold() == game.casefold()
+            ),
+            game,
+        )
+        profile_index = next(
+            (
+                index
+                for index, item in enumerate(self.profiles)
+                if item is profile
+            ),
+            None,
+        )
+        if profile_index is None:
+            return
+        profile["game"] = game
+        self.profile_games.add(game)
+        self.active_profile_game = game
+        self.expanded_profile_games.add(game)
+        self.save_settings()
+        self.save_profiles()
+        self.refresh_profiles()
+
+    def copy_profile(self, profile):
+        profile_index = next(
+            (
+                index
+                for index, item in enumerate(self.profiles)
+                if item is profile
+            ),
+            None,
+        )
+        if profile_index is None:
+            return
+        existing_names = {
+            item.get("name", "").casefold()
+            for item in self.profiles
+            if isinstance(item.get("name"), str)
+        }
+        original_name = profile.get("name", "")
+        suffix_number = 2
+        while True:
+            candidate = self.tr(
+                "profile_copy_name",
+                original_name,
+                suffix_number,
+            )
+            if candidate.casefold() not in existing_names:
+                break
+            suffix_number += 1
+        copied_profile = deepcopy(profile)
+        copied_profile["name"] = candidate
+        self.profiles.insert(profile_index + 1, copied_profile)
+        self.active_profile_game = profile.get(
+            "game",
+            PROFILE_DEFAULT_GAME,
+        )
+        self.expanded_profile_games.add(self.active_profile_game)
+        self.save_profiles()
+        self.refresh_profiles()
+
+    def reorder_profile(self, profile, offset):
+        game = profile.get("game", PROFILE_DEFAULT_GAME)
+        group_profiles = [
+            item
+            for item in self.profiles
+            if item.get("game", PROFILE_DEFAULT_GAME) == game
+        ]
+        current_index = next(
+            (
+                index
+                for index, item in enumerate(group_profiles)
+                if item is profile
+            ),
+            None,
+        )
+        if current_index is None:
+            return
+        target_index = current_index + offset
+        if not 0 <= target_index < len(group_profiles):
+            return
+        first_index = next(
+            index
+            for index, item in enumerate(self.profiles)
+            if item is group_profiles[current_index]
+        )
+        second_index = next(
+            index
+            for index, item in enumerate(self.profiles)
+            if item is group_profiles[target_index]
+        )
+        self.profiles[first_index], self.profiles[second_index] = (
+            self.profiles[second_index],
+            self.profiles[first_index],
+        )
+        self.active_profile_game = game
+        self.expanded_profile_games.add(game)
+        self.save_profiles()
+        self.refresh_profiles()
 
     def toggle_profile_search(self):
         if self.profiles_search_edit.isVisible():
@@ -8345,19 +10425,92 @@ class MainWindow(QMainWindow):
     def filter_profiles(self, query):
         normalized_query = query.strip().casefold()
         visible_count = 0
-        for profile, widget in zip(self.profiles, self.profile_widgets):
-            name = profile.get("name", "")
-            matches = (
+        for game, group in self.profile_game_widgets.items():
+            game_name = self.profile_game_display(game).casefold()
+            game_matches = (
                 not normalized_query
-                or normalized_query in name.casefold()
+                or normalized_query in game.casefold()
+                or normalized_query in game_name
             )
-            widget.setVisible(matches)
-            visible_count += int(matches)
+            group_matches = 0
+            for profile, widget in zip(
+                group["profiles"],
+                group["widgets"],
+            ):
+                name = profile.get("name", "")
+                if not isinstance(name, str):
+                    name = str(name)
+                matches = (
+                    not normalized_query
+                    or game_matches
+                    or normalized_query in name.casefold()
+                )
+                widget.setVisible(matches)
+                group_matches += int(matches)
+            group_visible = group_matches > 0 or (
+                not group["profiles"] and game_matches
+            )
+            group["header"].setVisible(group_visible)
+            expanded = group_visible and (
+                bool(normalized_query)
+                or game in self.expanded_profile_games
+            )
+            group["contents"].setVisible(
+                expanded
+            )
+            group["header"].setText(
+                self.profile_game_heading_text(game, expanded)
+            )
+            if not normalized_query and game in self.expanded_profile_games:
+                group["header"].setChecked(True)
+            elif not normalized_query:
+                group["header"].setChecked(False)
+            visible_count += group_matches or int(
+                not group["profiles"] and game_matches
+            )
         self.profiles_search_empty_label.setVisible(
             bool(normalized_query) and visible_count == 0
         )
 
+    def choose_profile_game_for_new_profile(self):
+        open_games = [
+            game
+            for game in self.profile_game_names()
+            if game in self.expanded_profile_games
+        ]
+        if len(open_games) > 1:
+            choices = []
+            used_labels = set()
+            for game in open_games:
+                base_label = self.profile_game_display(game)
+                label = base_label
+                suffix = 2
+                while label.casefold() in used_labels:
+                    label = f"{base_label} ({suffix})"
+                    suffix += 1
+                choices.append(label)
+                used_labels.add(label.casefold())
+            selected, accepted = QInputDialog.getItem(
+                self,
+                self.tr("profile_add_title"),
+                self.tr("profile_add_choose_game"),
+                choices,
+                0,
+                False,
+            )
+            if not accepted:
+                return None
+            return open_games[choices.index(selected)]
+        if open_games:
+            return open_games[0]
+        if self.active_profile_game in self.profile_game_names():
+            return self.active_profile_game
+        return PROFILE_DEFAULT_GAME
+
     def add_profile(self):
+        target_game = self.choose_profile_game_for_new_profile()
+        if target_game is None:
+            return
         dialog = QMessageBox(self)
         dialog.setWindowTitle(self.tr('profile_add_title'))
         dialog.setText(self.tr('profile_add_question'))
@@ -8377,6 +10530,7 @@ class MainWindow(QMainWindow):
 
         new_p = {
             "icon": "✨",
+            "game": target_game,
             "name": self.tr('profile_new_name').format(
                 len(self.profiles) + 1
             ),
@@ -8458,6 +10612,9 @@ class MainWindow(QMainWindow):
                     )
                 ),
             })
+        self.active_profile_game = target_game
+        self.profile_games.add(target_game)
+        self.expanded_profile_games.add(target_game)
         self.profiles.append(new_p)
         self.save_profiles()
         self.refresh_profiles()
@@ -8467,8 +10624,16 @@ class MainWindow(QMainWindow):
         self.apply_theme()
         if dialog.exec() == QDialog.Accepted:
             updated = dialog.get_profile()
-            idx = self.profiles.index(profile)
+            idx = next(
+                index
+                for index, item in enumerate(self.profiles)
+                if item is profile
+            )
             self.profiles[idx] = updated
+            self.profile_games.add(updated["game"])
+            self.active_profile_game = updated["game"]
+            self.expanded_profile_games.add(self.active_profile_game)
+            self.save_settings()
             self.save_profiles()
             self.refresh_profiles()
 
@@ -8647,6 +10812,16 @@ class MainWindow(QMainWindow):
                 isinstance(profile, dict) for profile in profiles
             ):
                 raise ValueError("profiles.json должен содержать список профилей")
+            for profile in profiles:
+                game = profile.get("game", PROFILE_DEFAULT_GAME)
+                if not isinstance(game, str):
+                    logging.getLogger(__name__).warning(
+                        "Profile %r has an invalid game group; using the default group",
+                        profile.get("name"),
+                    )
+                    game = PROFILE_DEFAULT_GAME
+                game = game.strip() or PROFILE_DEFAULT_GAME
+                profile["game"] = game
             return profiles
         except (OSError, json.JSONDecodeError, ValueError):
             logging.getLogger(__name__).exception(
@@ -8779,9 +10954,13 @@ class MainWindow(QMainWindow):
             if not 1 <= duration_limit <= 999999999:
                 duration_limit = 30
             data = {
-                "settings_version": 12,
+                "settings_version": 15,
                 "tutorial_offer_version": self._tutorial_offer_version,
+                "tutorial_offer_modes": self._tutorial_offer_modes,
                 "tutorial_offer_dismissed": self._tutorial_offer_dismissed,
+                "tutorial_last_seen_app_version": (
+                    self._tutorial_last_seen_app_version
+                ),
                 "window": {"width": self.width(), "height": self.height()},
                 "mode_idx": self.mode.currentIndex(),
                 "min_int": self._interval_value(self.min_interval_edit),
@@ -8850,6 +11029,16 @@ class MainWindow(QMainWindow):
                 "click_key": click_key_str,
                 "click_key_type": self.click_key_type,
                 "hotkeys_enabled": self.hotkeys_enabled,
+                "profile_games": sorted(
+                    self.profile_games,
+                    key=str.casefold,
+                ),
+                "profile_game_order": self.profile_game_names(),
+                "profile_game_emojis": dict(self.profile_game_emojis),
+                "expanded_profile_games": sorted(
+                    self.expanded_profile_games,
+                    key=str.casefold,
+                ),
             }
             SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
             with open(temp_file, "w", encoding="utf-8") as f:
@@ -8863,13 +11052,24 @@ class MainWindow(QMainWindow):
                     json.dump(data, f, ensure_ascii=False, indent=4)
                     f.flush()
                     os.fsync(f.fileno())
-        except Exception:
+        except (OSError, TypeError, ValueError):
             try:
                 if temp_file.exists():
                     temp_file.unlink()
-            except Exception:
-                pass
-            pass
+            except OSError:
+                logging.getLogger(__name__).warning(
+                    "Could not remove temporary settings file %s",
+                    temp_file,
+                    exc_info=True,
+                )
+            logging.getLogger(__name__).exception(
+                "Could not save settings to %s",
+                SETTINGS_FILE,
+            )
+            self._set_status(
+                self.tr("settings_save_error"),
+                "#ff6873",
+            )
 
     def _parse_hotkey_string(self, s):
         """Парсит строку вида 'CTRL+SHIFT+A' и возвращает множество строк."""
@@ -8904,19 +11104,45 @@ class MainWindow(QMainWindow):
             with open(settings_file, "r", encoding="utf-8") as f:
                 data = json.load(f)
             legacy_settings = data.get("settings_version", 1) < 3
-            settings_upgrade = data.get("settings_version", 1) < 12
+            settings_upgrade = data.get("settings_version", 1) < 15
             tutorial_offer_version = data.get("tutorial_offer_version")
             self._tutorial_offer_version = (
                 tutorial_offer_version
                 if isinstance(tutorial_offer_version, str)
                 else None
             )
+            tutorial_last_seen_version = data.get(
+                "tutorial_last_seen_app_version"
+            )
+            if isinstance(tutorial_last_seen_version, str):
+                try:
+                    version_key(tutorial_last_seen_version)
+                except ValueError:
+                    logging.getLogger(__name__).warning(
+                        "Ignoring invalid tutorial version marker: %r",
+                        tutorial_last_seen_version,
+                    )
+                    self._tutorial_last_seen_app_version = None
+                else:
+                    self._tutorial_last_seen_app_version = (
+                        tutorial_last_seen_version
+                    )
+            else:
+                self._tutorial_last_seen_app_version = None
+            tutorial_offer_modes = data.get("tutorial_offer_modes")
+            if isinstance(tutorial_offer_modes, list):
+                self._tutorial_offer_modes = [
+                    mode for mode in tutorial_offer_modes
+                    if isinstance(mode, str)
+                ]
+            elif tutorial_offer_version is not None:
+                self._tutorial_offer_modes = list(self.available_modes())
             self._tutorial_offer_dismissed = (
                 data.get("tutorial_offer_dismissed") is True
             )
             self._tutorial_prompt_pending = (
                 not self._tutorial_offer_dismissed
-                and self._tutorial_offer_version != APP_VERSION
+                and bool(set(self.available_modes()) - set(self._tutorial_offer_modes))
             )
             if legacy_settings:
                 data = {
@@ -8947,6 +11173,58 @@ class MainWindow(QMainWindow):
                     "click_key_type": "keyboard",
                     "hotkeys_enabled": True,
                 }
+            stored_profile_games = data.get("profile_games")
+            if isinstance(stored_profile_games, list):
+                self.profile_games.update(
+                    game.strip()
+                    for game in stored_profile_games
+                    if isinstance(game, str) and game.strip()
+                )
+            stored_game_order = data.get("profile_game_order")
+            if isinstance(stored_game_order, list):
+                self.profile_game_order = [
+                    game.strip()
+                    for game in stored_game_order
+                    if isinstance(game, str) and game.strip()
+                ]
+            else:
+                self.profile_game_order = [
+                    PROFILE_DEFAULT_GAME
+                ] + sorted(
+                    self.profile_games - {PROFILE_DEFAULT_GAME},
+                    key=str.casefold,
+                )
+            stored_game_emojis = data.get("profile_game_emojis")
+            if isinstance(stored_game_emojis, dict):
+                self.profile_game_emojis = {
+                    game.strip(): emoji.strip()
+                    for game, emoji in stored_game_emojis.items()
+                    if (
+                        isinstance(game, str)
+                        and game.strip()
+                        and isinstance(emoji, str)
+                        and emoji.strip()
+                    )
+                }
+            stored_expanded_games = data.get("expanded_profile_games")
+            if isinstance(stored_expanded_games, list):
+                self.expanded_profile_games = {
+                    game.strip()
+                    for game in stored_expanded_games
+                    if isinstance(game, str) and game.strip()
+                }
+            else:
+                self.expanded_profile_games = set()
+            ordered_games = self.profile_game_names()
+            self.expanded_profile_games.intersection_update(ordered_games)
+            if self.active_profile_game == PROFILE_DEFAULT_GAME:
+                self.active_profile_game = next(
+                    (
+                        game for game in ordered_games
+                        if game != PROFILE_DEFAULT_GAME
+                    ),
+                    PROFILE_DEFAULT_GAME,
+                )
             click_limit_enabled = data.get(
                 "click_limit_enabled",
                 False,
@@ -9032,7 +11310,22 @@ class MainWindow(QMainWindow):
             )
             if "window" in data:
                 self.resize(data["window"]["width"], data["window"]["height"])
-            self.mode.setCurrentIndex(data.get("mode_idx", 0))
+            mode_options = [
+                self.MODE_INSTANT,
+                self.MODE_HOLD,
+                self.MODE_COMBO,
+                self.MODE_SEQUENCE,
+                self.MODE_COORDINATES,
+                self.MODE_SCENARIO,
+            ]
+            stored_mode_index = data.get("mode_idx", 0)
+            if (
+                isinstance(stored_mode_index, bool)
+                or not isinstance(stored_mode_index, int)
+                or not 0 <= stored_mode_index < len(mode_options)
+            ):
+                stored_mode_index = 0
+            self.current_mode = mode_options[stored_mode_index]
             min_signals_blocked = self.min_interval_edit.blockSignals(True)
             max_signals_blocked = self.max_interval_edit.blockSignals(True)
             try:

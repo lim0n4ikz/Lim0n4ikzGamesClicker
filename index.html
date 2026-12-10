@@ -698,6 +698,17 @@
         </div>
     </aside>
 
+    <div class="download" id="profile-library">
+        <h3 class="lang-ru active">Открытые профили для игр</h3>
+        <h3 class="lang-en">Public game profiles</h3>
+        <p class="lang-ru active">Список профилей для разных игр с возможностью скачать их для приложения.</p>
+        <p class="lang-en">Browse profiles for different games and download them for the app.</p>
+        <a class="button" href="profiles.html">
+            🗂️ <span class="lang-ru active">Открыть библиотеку профилей</span>
+            <span class="lang-en">Open profile library</span>
+        </a>
+    </div>
+
     <div class="section-title fade-in delay-3">
         <span>⚡</span>
         <span class="lang-ru active">Режимы работы</span>
@@ -945,11 +956,11 @@
         document.querySelectorAll('.lang-en').forEach(el => {
             el.classList.toggle('active', lang === 'en');
         });
+
     }
 
     document.getElementById('lang-ru').addEventListener('click', () => setLanguage('ru'));
     document.getElementById('lang-en').addEventListener('click', () => setLanguage('en'));
-
     function copyText(text) {
         navigator.clipboard.writeText(text).then(() => {
             const toast = document.getElementById('toast');

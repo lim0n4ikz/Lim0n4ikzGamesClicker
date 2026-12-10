@@ -202,13 +202,15 @@ The application includes a profile system.
 
 A profile allows you to save a separate clicker configuration and quickly switch between different sets of settings.
 
+Profiles are grouped by game. Click a group heading to expand or collapse it; each game's emoji is part of its heading and stays visible when collapsed. **Manage profiles** in Settings opens a tree with profiles nested under their games. Select a game to add, rename, reorder, change its emoji, or delete it; when deleting a game with profiles, choose whether to move them to **No game** or delete them too. Select profiles with their checkboxes to delete them. The **No game** group stays first. If several games are expanded, adding a profile asks which game to use. In the profile editor, you can choose a game, rename the profile, and select an emoji. The pencil menu lets you copy a profile, move it to another game, or change its order within the group. Search matches profile names and games.
+
 The application is distributed without initial profiles. The list starts empty until users add their own profiles. Existing saved profiles are preserved when updating the application.
 
 ---
 
 ## 💾 Settings Persistence
 
-Application settings and profiles are saved automatically.
+Application settings and profiles are saved automatically. The selected clicker mode and expanded game groups are restored when the application is reopened.
 
 In the installed Windows version, they are stored in:
 
@@ -231,6 +233,10 @@ scenario.json
 `scenario.json` stores the standalone scenario created in the main mode.
 
 Settings and profiles are automatically saved when the application is closed.
+
+## 🌐 Website Profile Library
+
+The homepage links to a separate profile catalog at `profiles.html`, where you can search by game, profile name, or mode, select the profiles you want, and download them or the complete game pack. Users can [submit a profile for review](https://forms.gle/d7TzPZy7ig7Bsyde6); approved submissions will be added to the public library. Submissions must be exported directly from Lim0n4ikzGames Clicker; manually created or edited files are not accepted.
 
 ---
 
@@ -286,15 +292,15 @@ To publish an update:
 
 ## 📋 Importing and exporting profiles
 
-Click the magnifying-glass icon next to the profile list heading and enter a name to find a profile. Open Settings using the gear button and choose **Export profiles** or **Import profiles**. When exporting, select the profiles you want (selected items show a ✔️ check mark) or choose **Select all profiles**, then save the JSON file. The suggested export filename automatically includes the date and time in `DDMMYYHHMM` format without separators, for example `3110260040`. Imported profiles whose names already exist are added with a unique marker, such as **(import 2)**, instead of being skipped. Import files must use the application's JSON profile format and be no larger than 5 MB.
+Click the magnifying-glass icon next to the profile list heading and search by profile name or game. Open Settings using the gear button and choose **Export profiles** or **Import profiles**. Export all profiles, selected game groups, or individual profiles, then save the JSON file. The suggested export filename automatically includes the date and time in `DDMMYYHHMM` format without separators, for example `3110260040`. When importing an older file without game groups, assign all profiles to one game or choose a game for each profile. For files with game groups, map each imported game to an existing group or enter a new group name. Imported profiles whose names already exist are added with a unique marker, such as **(import 2)**, instead of being skipped. Import files must use the application's JSON profile format and be no larger than 5 MB.
 
 ---
 
 ## 🎨 Application settings
 
-On the first launch, and after an update for existing users, the application offers an interactive tutorial. Choose **Later** or close the offer with the window's X to see it again next time; choose **Don't show again** to dismiss it permanently, including after future updates. The tutorial remains available anytime through **Show tutorial** in Settings; choose one mode or **Show all modes**. The tutorial explains keys and mouse buttons, timing, limits, and hotkeys; for Coordinate Clicks it covers recording points and swipes, and for scenarios it covers capture, editing, repeats, and saving. It highlights the relevant controls without running any actions.
+The application can offer an interactive tutorial on first launch, when new clicker modes are added, or after a release marked for training. Choose **Later** or close the offer with the window's X to see it again next time. **Don't show again** dismisses ordinary mode-tutorial offers, but a future release explicitly marked for training can still show its offer. In Settings, **Show tutorial** opens the mode tutorials and **Settings tutorial** explains the app's settings. Tutorials highlight relevant controls without running any actions.
 
-Settings also let you choose the dark, turquoise, purple, green, orange, gray, blue, red, or pink theme. The run-time limit is configured in the main window's parameters and applies to every mode. Settings include a manual update check, a “Report a bug (Bug-report)” button that opens the [feedback form](https://forms.gle/MZvS2rtF4Sae8eAV6), profile import and export, and emergency stop key assignment. The emergency key is always active, even when regular hotkeys are disabled; use a dedicated key such as Pause/Break or F12, not the start key or one frequently used in a game. The selected theme, language, and emergency key are saved between launches. Developer information and Discord are shown at the bottom.
+Settings also let you choose the dark, turquoise, purple, green, orange, gray, blue, red, or pink theme. The run-time limit is configured in the main window's parameters and applies to every mode. Settings include a manual update check, a **Public profile library** link, a “Report a bug (Bug-report)” button that opens the [feedback form](https://forms.gle/MZvS2rtF4Sae8eAV6), profile import and export, and emergency stop key assignment. The emergency key is always active, even when regular hotkeys are disabled; use a dedicated key such as Pause/Break or F12, not the start key or one frequently used in a game. The selected theme, language, and emergency key are saved between launches. Developer information and Discord are shown at the bottom.
 
 ---
 
