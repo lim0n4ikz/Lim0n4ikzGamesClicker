@@ -1,5 +1,5 @@
 {
-  "latest_version": "2.36.18",
+  "latest_version": "2.36.19",
   "download_url": "https://github.com/lim0n4ikz/Lim0n4ikzGamesClicker/releases/latest/download/Lim0n4ikzGamesClickerSetup.exe",
   "releases": [
     {
@@ -343,18 +343,18 @@
       }
     },
     {
-      "version": "2.36.18",
+      "version": "2.36.19",
       "tutorial_on_update": "-",
       "changes": {
         "ru": [
           "Профили в открытой библиотеке кратко показывают параметры: клавишу и интервал; для координатных профилей отображается число точек, для сценариев — число действий.",
           "Кнопка «Открытая библиотека профилей» теперь открывает отдельный сайт библиотеки.",
-          "Кнопки панели профилей не обрезаются при уменьшении ширины окна."
+          "Кнопка поиска и кнопки добавления профилей выровнены в одну строку и не обрезаются при сужении окна."
         ],
         "en": [
           "Profiles in the public library now show concise parameters: key and interval; coordinate profiles show a point count, while scenarios show an action count.",
           "The Public Profile Library button now opens the dedicated library website.",
-          "Profile panel buttons are no longer clipped when the window is made narrower."
+          "The search and add buttons are aligned in one row and remain visible when the window is narrowed."
         ]
       },
       "telegram_post": {
@@ -363,7 +363,7 @@
         ],
         "fixes": [
           "Кнопка «Открытая библиотека профилей» теперь открывает отдельный сайт библиотеки.",
-          "Кнопки панели профилей не обрезаются при уменьшении ширины окна."
+          "Кнопка поиска и кнопки добавления профилей выровнены в одну строку и не обрезаются при сужении окна."
         ]
       }
     }

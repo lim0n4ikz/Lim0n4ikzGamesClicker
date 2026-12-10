@@ -494,7 +494,7 @@ if sys.platform == "win32":
 # ============================================================
 
 APP_NAME = "Lim0n4ikzGames Clicker"
-APP_VERSION = "2.36.18"
+APP_VERSION = "2.36.19"
 BUG_REPORT_URL = "https://forms.gle/MZvS2rtF4Sae8eAV6"
 PROFILE_LIBRARY_URL = (
     "https://lim0n4ikz.github.io/Lim0n4ikzGamesClicker/profiles.html"
@@ -8448,7 +8448,7 @@ class MainWindow(QMainWindow):
         self.profiles_title_label.setObjectName("section")
         self.profiles_title_label.setMinimumWidth(0)
         self.profiles_title_label.setSizePolicy(
-            QSizePolicy.Ignored,
+            QSizePolicy.Preferred,
             QSizePolicy.Preferred,
         )
         self.profiles_search_button = QPushButton("🔍")
@@ -8469,14 +8469,18 @@ class MainWindow(QMainWindow):
         )
         self.add_profile_game_btn.clicked.connect(self.add_profile_game)
         header_top.addWidget(self.profiles_title_label)
-        header_top.addWidget(self.profiles_search_button)
         header_top.addStretch()
         header.addLayout(header_top)
 
         header_actions = QHBoxLayout()
+        header_actions.addWidget(self.profiles_search_button)
         header_actions.addStretch()
         header_actions.addWidget(self.add_profile_game_btn)
         header_actions.addWidget(self.add_profile_btn)
+        for button in (self.add_profile_game_btn, self.add_profile_btn):
+            button.setFixedHeight(44)
+            button.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+            button.setStyleSheet("padding: 6px 8px; font-size: 11px;")
         header.addLayout(header_actions)
         layout.addLayout(header)
 
