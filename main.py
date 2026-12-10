@@ -494,11 +494,10 @@ if sys.platform == "win32":
 # ============================================================
 
 APP_NAME = "Lim0n4ikzGames Clicker"
-APP_VERSION = "2.35.16"
+APP_VERSION = "2.36.18"
 BUG_REPORT_URL = "https://forms.gle/MZvS2rtF4Sae8eAV6"
 PROFILE_LIBRARY_URL = (
-    "https://github.com/lim0n4ikz/Lim0n4ikzGamesClicker/"
-    "tree/main/profiles-library"
+    "https://lim0n4ikz.github.io/Lim0n4ikzGamesClicker/profiles.html"
 )
 PROFILE_FILE_FORMAT = "lim0n4ikz-clicker-profiles"
 MAX_PROFILE_FILE_SIZE = 5 * 1024 * 1024
@@ -8442,9 +8441,16 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(18, 18, 18, 18)
         layout.setSpacing(10)
 
-        header = QHBoxLayout()
+        header = QVBoxLayout()
+        header.setSpacing(8)
+        header_top = QHBoxLayout()
         self.profiles_title_label = QLabel(self.tr('profiles_title'))
         self.profiles_title_label.setObjectName("section")
+        self.profiles_title_label.setMinimumWidth(0)
+        self.profiles_title_label.setSizePolicy(
+            QSizePolicy.Ignored,
+            QSizePolicy.Preferred,
+        )
         self.profiles_search_button = QPushButton("🔍")
         self.profiles_search_button.setFixedSize(44, 44)
         self.profiles_search_button.setStyleSheet("padding: 0px;")
@@ -8462,11 +8468,16 @@ class MainWindow(QMainWindow):
             self.tr('profile_game_add_title')
         )
         self.add_profile_game_btn.clicked.connect(self.add_profile_game)
-        header.addWidget(self.profiles_title_label)
-        header.addWidget(self.profiles_search_button)
-        header.addStretch()
-        header.addWidget(self.add_profile_game_btn)
-        header.addWidget(self.add_profile_btn)
+        header_top.addWidget(self.profiles_title_label)
+        header_top.addWidget(self.profiles_search_button)
+        header_top.addStretch()
+        header.addLayout(header_top)
+
+        header_actions = QHBoxLayout()
+        header_actions.addStretch()
+        header_actions.addWidget(self.add_profile_game_btn)
+        header_actions.addWidget(self.add_profile_btn)
+        header.addLayout(header_actions)
         layout.addLayout(header)
 
         self.profiles_search_edit = QLineEdit()
