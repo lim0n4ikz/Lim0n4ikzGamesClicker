@@ -292,11 +292,20 @@
             overflow-wrap: anywhere;
         }
 
-        .profile-mode {
+        .profile-mode,
+        .profile-summary {
             display: block;
-            margin-top: 3px;
             color: #8293ac;
             font-size: 0.73rem;
+        }
+
+        .profile-mode {
+            margin-top: 3px;
+        }
+
+        .profile-summary {
+            margin-top: 2px;
+            color: #aab9ca;
         }
 
         .button {
@@ -477,6 +486,88 @@
 
         function text(ru, en) {
             return currentLanguage === 'ru' ? ru : en;
+        }
+
+        function compactNumber(value) {
+            const number = Number(value);
+            if (!Number.isFinite(number)) {
+                return '';
+            }
+            return new Intl.NumberFormat(
+                currentLanguage === 'ru' ? 'ru-RU' : 'en-US',
+                { maximumSignificantDigits: 4, useGrouping: false }
+            ).format(number);
+        }
+
+        function profileSummary(profile) {
+            const mode = typeof profile.mode === 'string'
+                ? profile.mode.toLocaleLowerCase()
+                : '';
+            if (mode.includes('координат') || mode.includes('coordinate')) {
+                const points = Array.isArray(profile.coordinates)
+                    ? profile.coordinates.length
+                    : 0;
+                return text(`Точек: ${points}`, `Points: ${points}`);
+            }
+            if (mode.includes('сценар') || mode.includes('scenario')) {
+                const actions = Array.isArray(profile.scenario)
+                    ? profile.scenario.length
+                    : 0;
+                return text(`Действий: ${actions}`, `Actions: ${actions}`);
+            }
+
+            const isCombo = mode.includes('комбинац') || mode.includes('combo');
+            const isSequence = mode.includes('последователь') || mode.includes('sequence');
+            let keys = '';
+            if (isCombo || isSequence) {
+                const sequence = typeof profile.sequence === 'string'
+                    ? profile.sequence.trim()
+                    : '';
+                if (sequence) {
+                    let parts;
+                    if (sequence.includes(',')) {
+                        parts = sequence.split(',');
+                    } else if (isCombo) {
+                        parts = sequence.split('+');
+                    } else if ([
+                        'SPACE', 'ПРОБЕЛ', 'ENTER', 'ESC', 'TAB', 'SHIFT',
+                        'CTRL', 'CONTROL', 'ALT', 'LEFT', 'RIGHT', 'UP',
+                        'DOWN', 'LMB', 'RMB', 'MMB', 'X1', 'X2'
+                    ].includes(sequence.toUpperCase())) {
+                        parts = [sequence];
+                    } else {
+                        parts = Array.from(sequence);
+                    }
+                    parts = parts.map(part => part.trim()).filter(Boolean);
+                    const visibleParts = parts.slice(0, isCombo ? 2 : 3);
+                    keys = visibleParts.join(isCombo ? '+' : ' → ');
+                    if (parts.length > visibleParts.length) {
+                        keys += '…';
+                    }
+                } else if (typeof profile.key === 'string') {
+                    keys = profile.key.trim();
+                }
+            } else if (typeof profile.key === 'string') {
+                keys = profile.key.trim();
+            }
+
+            let interval = '';
+            if (profile.min !== undefined && profile.min !== null && profile.min !== '') {
+                const minimum = compactNumber(profile.min);
+                const maximum = compactNumber(profile.max);
+                if (minimum) {
+                    interval = minimum;
+                    if (
+                        profile.random !== false &&
+                        maximum &&
+                        Number(profile.max) !== Number(profile.min)
+                    ) {
+                        interval += `–${maximum}`;
+                    }
+                    interval += text(' с', ' s');
+                }
+            }
+            return [keys, interval].filter(Boolean).join(' · ');
         }
 
         function element(tagName, className, value) {
@@ -749,6 +840,10 @@
                     profileInfo.appendChild(element('p', 'profile-name', profile.name));
                     if (typeof profile.mode === 'string' && profile.mode) {
                         profileInfo.appendChild(element('span', 'profile-mode', profile.mode));
+                    }
+                    const summary = profileSummary(profile);
+                    if (summary) {
+                        profileInfo.appendChild(element('span', 'profile-summary', summary));
                     }
                     details.appendChild(profileInfo);
                     row.appendChild(details);
